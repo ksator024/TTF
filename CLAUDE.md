@@ -8,5 +8,5 @@ Hart (nie abweichen):
 - Konflikt mit einer Regel oder unklar → stoppen und den Menschen fragen.
 
 Lesen: `WORKFLOW.md` (Prozess) · `SPEC.md` (was wir bauen) · `DECISIONS.md` (Entscheidungen/Abweichungen).
-Abläufe: `/issue`, `/task <nr>`, `/ship`, `/status`, `/mark-good`, `/rollback` (`.claude/commands/`).
-Checks vor `/ship`: `pnpm typecheck` + `pnpm build` grün.
+Abläufe: `/issue`, `/task <nr>`, `/ttf-ship`, `/status`, `/mark-good`, `/rollback` (`.claude/commands/`).
+Checks vor `/ttf-ship`: `pnpm typecheck` + `pnpm build` grün.

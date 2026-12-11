@@ -55,7 +55,7 @@ Fest sind nur A (Integration) und B (UI/UX). Sonst gibt es **keine Zuteilung: we
 - **Feature-Ordner und globale Dateien:** Router, Navigation, API-Registrierung binden `features/*` automatisch ein (Auto-Discovery, baut A beim Kickoff) → ein Feature fasst nie globale Dateien an
 - **Fremdes Feature, Core oder Design-System ändern nötig** → Issue an den Owner (bzw. A/B), nicht selbst ändern
 - **Design-Pass:** B ändert fremde Feature-UI nur per Issue mit Label `design`, und erst wenn das Feature gemerged ist und der Owner nicht mehr daran arbeitet
-- **Dependencies:** im eigenen PR erlaubt. Lockfile-Konflikt beim Rebase → `/ship` erzeugt das Lockfile per `pnpm install` neu. Große Libraries (Framework, State, DB) vorher kurz mit A abstimmen.
+- **Dependencies:** im eigenen PR erlaubt. Lockfile-Konflikt beim Rebase → `/ttf-ship` erzeugt das Lockfile per `pnpm install` neu. Große Libraries (Framework, State, DB) vorher kurz mit A abstimmen.
 
 ## Kickoff (erste ~45 min)
 
@@ -67,15 +67,15 @@ Fest sind nur A (Integration) und B (UI/UX). Sonst gibt es **keine Zuteilung: we
 ## Ablauf einer Aufgabe
 
 ```
-Board → /task <nr> → Agent arbeitet → in Vorschau testen → /ship → CI → Auto-Merge → Karte auf Done
+Board → /task <nr> → Agent arbeitet → in Vorschau testen → /ttf-ship → CI → Auto-Merge → Karte auf Done
 ```
 
 1. Board → Spalte Todo → freie Karte nehmen (ohne Assignee; `core` nur A, `design` nur B; `spike` zuerst)
 2. **Neue Session mit eigenem Worktree** → `/task 13` (du wirst Assignee, Branch `<person>/13-kurzname`, Karte → In Progress). Karte schon vergeben → `/task` stoppt.
 3. Agent arbeitet nur im eigenen Feature, du beantwortest Rückfragen
 4. In der Vorschau gegen „fertig, wenn“ testen → passt nicht: dem Agent genau sagen, was falsch ist
-5. `typecheck` + `build` lokal grün → `/ship` (Rebase, Commit, PR mit `Closes #13`, Auto-Merge)
-6. CI rot → Agent repariert, erneut `/ship`
+5. `typecheck` + `build` lokal grün → `/ttf-ship` (Rebase, Commit, PR mit `Closes #13`, Auto-Merge)
+6. CI rot → Agent repariert, erneut `/ttf-ship`
 
 Parallel arbeiten: zweite Session nur mit **eigenem Worktree** (sonst wechselt `/task` den Branch unter der ersten Session weg) und nur für ein anderes Issue.
 
@@ -88,7 +88,7 @@ Parallel arbeiten: zweite Session nur mit **eigenem Worktree** (sonst wechselt `
 | `lint` | nur lokal, nicht blockierend | Stil, offensichtliche Fehler |
 | Smoke-Test | vorerst keiner | evtl. ab Halbzeit, spontan entschieden → `DECISIONS.md`. Bis dahin testet D von Hand. |
 
-Jeder Stack muss die Scripts `typecheck`, `build` und `lint` liefern; CI und `/ship` rufen nur diese Namen auf.
+Jeder Stack muss die Scripts `typecheck`, `build` und `lint` liefern; CI und `/ttf-ship` rufen nur diese Namen auf.
 
 ## Issues
 
@@ -129,7 +129,7 @@ Grundregel: Das Issue legt das **Was** fest (Ziel, „fertig, wenn“), nicht da
 | Aufwand deutlich (> ~1 h extra) | A Bescheid geben | A |
 
 - Agent: kleine Änderung → in derselben Session sagen; großer Umbau → erst Issue aktualisieren, dann neue Session mit `/task <nr>` (sauberer Kontext)
-- Alter Ansatz fast fertig und funktioniert → erst `/ship`, Verbesserung danach als Folge-Issue
+- Alter Ansatz fast fertig und funktioniert → erst `/ttf-ship`, Verbesserung danach als Folge-Issue
 
 ## Board (GitHub Projects)
 
@@ -141,7 +141,7 @@ Grundregel: Das Issue legt das **Was** fest (Ziel, „fertig, wenn“), nicht da
 - Ruleset: „Branch muss aktuell sein“ ist **aus** – sonst blockieren sich 5 parallele Auto-Merges gegenseitig. Dafür läuft die CI zusätzlich auf jedem Push auf `main`.
 - **`main` rot hat höchste Priorität:** A fixt oder reverted sofort (Revert-PR), alle anderen mergen bis dahin nicht
 - Jeder Merge deployt automatisch
-- `/ship` stoppt und meldet an A, wenn der PR Dateien außerhalb des eigenen Features ändert (außer Lockfile) oder der Rebase einen Konflikt in fremden Dateien hat
+- `/ttf-ship` stoppt und meldet an A, wenn der PR Dateien außerhalb des eigenen Features ändert (außer Lockfile) oder der Rebase einen Konflikt in fremden Dateien hat
 
 ## Abweichen
 
@@ -179,7 +179,7 @@ Vorab (durch A): GitHub-Einladung ins Repo (Schreibrechte) und ins Projekt-Board
 - `setup.cmd` ausführen: prüft/installiert `gh`, Node, `pnpm`, führt `gh auth login` und `pnpm install` aus
 - Board im Browser offen
 - API-Keys (falls nötig) nur über einen sicheren Kanal (z. B. Bitwarden Send) in die lokale `.env` – nie über Chat, nie ins Repo
-- Probe: ein triviales Issue mit `/task` → `/ship` durchlaufen
+- Probe: ein triviales Issue mit `/task` → `/ttf-ship` durchlaufen
 
 ## Slash-Commands
 
@@ -187,7 +187,7 @@ Vorab (durch A): GitHub-Einladung ins Repo (Schreibrechte) und ins Projekt-Board
 |---|---|---|
 | `/issue <text>` | alle | Issue nach Template, Labels, Feld „Feature“, Board |
 | `/task <nr>` | alle | Issue lesen, sich als Assignee setzen (vergeben → Stopp), Branch, Karte → In Progress |
-| `/ship` | alle | Rebase (Lockfile-Konflikt → neu erzeugen), `typecheck` + `build`, Commit, PR mit `Closes #nr`, Auto-Merge |
+| `/ttf-ship` | alle | Rebase (Lockfile-Konflikt → neu erzeugen), `typecheck` + `build`, Commit, PR mit `Closes #nr`, Auto-Merge |
 | `/status` | A | `STATUS.md` aus Board + Issues neu erzeugen, PR |
 | `/mark-good` | A, D | Tag `demo-ok` setzen |
 | `/rollback` | A, D | `demo-ok` erneut deployen |

@@ -18,4 +18,4 @@ Shippe den aktuellen Branch. Repo `ksator024/TTF`.
 7. **PR:** existiert schon einer für den Branch (`gh pr view --json url`) → nur pushen reicht. Sonst:
    `gh pr create --base main --title "<Issue-Titel>" --body "Closes #<nr>"` (+ 1–3 Stichpunkte, was geändert wurde)
 8. **Auto-Merge:** `gh pr merge --auto --squash`
-9. **Melden:** PR-Link, dass CI läuft. CI später rot → `gh pr checks` ansehen, reparieren, erneut `/ship`.
+9. **Melden:** PR-Link, dass CI läuft. CI später rot → `gh pr checks` ansehen, reparieren, erneut `/ttf-ship`.
