@@ -1,0 +1,17 @@
+name: Aufgabe
+description: Feature, Sub-Issue, Bug oder Anfrage an Core/Design
+body:
+  - type: textarea
+    id: ziel
+    attributes:
+      label: Ziel
+      description: Ein Satz – was soll erreicht werden?
+    validations:
+      required: true
+  - type: textarea
+    id: fertig-wenn
+    attributes:
+      label: Fertig, wenn
+      description: Was man sehen oder klicken kann (z. B. „Klick auf ★ markiert Eintrag, bleibt nach Reload“) – kein „sieht gut aus“.
+    validations:
+      required: true

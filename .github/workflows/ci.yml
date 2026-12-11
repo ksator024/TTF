@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Projekt vorhanden?
+        id: pkg
+        shell: bash
+        run: |
+          if [ -f package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; echo "Noch kein package.json – CI grün."; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.pkg.outputs.exists == 'true'
+        with:
+          node-version: lts/*
+
+      - name: pnpm einrichten
+        if: steps.pkg.outputs.exists == 'true'
+        run: npm install -g pnpm
+
+      - name: Install
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm typecheck
+
+      - name: Build
+        if: steps.pkg.outputs.exists == 'true'
+        run: pnpm build
