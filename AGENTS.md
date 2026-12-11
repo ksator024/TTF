@@ -17,7 +17,7 @@ Codex kennt keine Repo-Slash-Commands. Sagt der Mensch einen der Befehle unten, 
 | Mensch sagt | Datei | Kurz |
 |---|---|---|
 | `task <nr>` | `.claude/commands/task.md` | Issue lesen; schon vergeben → Stopp; sonst Assignee = ich, Branch `<login>/<nr>-kurzname`, Board → In Progress, Ziel + „fertig, wenn“ zusammenfassen |
-| `ship` | `.claude/commands/ship.md` | Rebase auf `origin/main` (Lockfile-Konflikt → `pnpm install`; fremde Dateien → Stopp, an A melden), Scope-Check, `typecheck` + `build`, Commit, Push, PR mit `Closes #<nr>`, `gh pr merge --auto --squash` |
+| `ttf-ship` | `.claude/commands/ttf-ship.md` | Rebase auf `origin/main` (Lockfile-Konflikt → `pnpm install`; fremde Dateien → Stopp, an A melden), Scope-Check, `typecheck` + `build`, Commit, Push, PR mit `Closes #<nr>`, `gh pr merge --auto --squash` |
 | `issue <text>` | `.claude/commands/issue.md` | Issue nach Template (Ziel, Fertig wenn), Labels, Board, Feld „Feature“; kein Assignee |
 
 **Worktree:** Pro Aufgabe einen eigenen Worktree, z. B. `git worktree add ../TTF-<nr> origin/main` und dort `task <nr>` ausführen – zwei Sessions im selben Ordner wechseln sich sonst den Branch weg.
