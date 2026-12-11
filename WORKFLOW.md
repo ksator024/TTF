@@ -60,9 +60,9 @@ Fest sind nur A (Integration) und B (UI/UX). Sonst gibt es **keine Zuteilung: we
 ## Kickoff (erste ~45 min)
 
 1. Alle lesen die Aufgabe, 10 min Brainstorm
-2. A schreibt `SPEC.md` (Ziel, Happy Path, Feature-Liste) und trägt den Stack in `DECISIONS.md` ein
+2. A startet `/kickoff <startidee>`: Agent diskutiert die Idee mit A, schlägt Happy Path, Stack und Feature-Schnitt vor → nach OK schreibt er `SPEC.md` + `DECISIONS.md`, legt Labels, Feld-Optionen „Feature“ und alle Issues an (riskante mit `spike`, die nimmt sich zuerst jemand)
 3. Parallel: A baut das Gerüst (Auto-Discovery, Feature-Flags, die Scripts `typecheck`/`build`/`lint`, Deploy), B startet mit Branding
-4. A legt die Feature-Issues an und markiert riskante mit `spike` (die nimmt sich zuerst jemand) → alle nehmen sich Karten
+4. Alle nehmen sich Karten; ein Feature ist größer als gedacht → `/split <nr>` (Sub-Issues à ~45 min)
 
 ## Ablauf einer Aufgabe
 
@@ -185,7 +185,9 @@ Vorab (durch A): GitHub-Einladung ins Repo (Schreibrechte) und ins Projekt-Board
 
 | Command | Wer | Macht |
 |---|---|---|
+| `/kickoff <idee>` | A | Idee im Dialog schärfen → `SPEC.md`, `DECISIONS.md`, Labels, Feld-Optionen, alle Issues, PR |
 | `/issue <text>` | alle | Issue nach Template, Labels, Feld „Feature“, Board |
+| `/split <nr>` | Owner, A | Issue im Dialog in Sub-Issues à ~45 min teilen, Board |
 | `/task <nr>` | alle | Issue lesen, sich als Assignee setzen (vergeben → Stopp), Branch, Karte → In Progress |
 | `/ttf-ship` | alle | Rebase (Lockfile-Konflikt → neu erzeugen), `typecheck` + `build`, Commit, PR mit `Closes #nr`, Auto-Merge |
 | `/status` | A | `STATUS.md` aus Board + Issues neu erzeugen, PR |
