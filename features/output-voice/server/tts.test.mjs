@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleVoiceRequest, synthesize } from "./tts.ts";
+import { detectVoiceGender, handleVoiceRequest, synthesize } from "./tts.ts";
 
 test("rejects wrong method, missing key and empty text cleanly", async () => {
   const prevKey = process.env.ELEVENLABS_API_KEY;
@@ -133,6 +133,62 @@ test("uses natural v3 stability, falls back through eleven_multilingual_v2 to el
     globalThis.fetch = origFetch;
     process.env.ELEVENLABS_API_KEY = prevKey;
     process.env.ELEVENLABS_DEFAULT_VOICE_ID = prevDefault;
+    process.env.ELEVENLABS_MODEL_ID = prevModel;
+  }
+});
+
+test("selects male voice (George) for male speakers and female voice (Sarah) for female speakers", async () => {
+  for (const name of ["Tom Weber", "Markus Huber", "Ben", "David", "Fabio", "Matteo", "Kenji Tanaka"]) {
+    assert.equal(detectVoiceGender(name), "male", `expected male for ${name}`);
+  }
+  for (const name of ["Anna", "Lisa Berger", "Carla", "Aiko Tanaka", undefined, ""]) {
+    assert.equal(detectVoiceGender(name), "female", `expected female for ${String(name)}`);
+  }
+
+  const prevKey = process.env.ELEVENLABS_API_KEY;
+  const prevDefault = process.env.ELEVENLABS_DEFAULT_VOICE_ID;
+  const prevMale = process.env.ELEVENLABS_MALE_VOICE_ID;
+  const prevModel = process.env.ELEVENLABS_MODEL_ID;
+  const origFetch = globalThis.fetch;
+  try {
+    process.env.ELEVENLABS_API_KEY = "test-key";
+    delete process.env.ELEVENLABS_DEFAULT_VOICE_ID;
+    delete process.env.ELEVENLABS_MALE_VOICE_ID;
+    delete process.env.ELEVENLABS_MODEL_ID;
+
+    const urls = [];
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      urls.push(u);
+      if (u.includes("CustomBenVoice12345")) return new Response("voice_not_found", { status: 404 });
+      return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+    };
+
+    // 1) Male speaker without voiceId -> George
+    const rTom = await synthesize({ text: "Hallo Aiko", senderName: "Tom Weber" });
+    assert.equal(rTom.ok, true);
+    assert.match(urls[0], /JBFqnCBsd6RMkjVDRZzb/);
+
+    // 2) Male speaker with generic female fallback voiceId (from messenger/voice.ts) -> George
+    const rMarkus = await synthesize({ text: "Bin gleich da", senderName: "Markus Huber", voiceId: "EXAVITQu4vr4xnSDxMaL" });
+    assert.equal(rMarkus.ok, true);
+    assert.match(urls[1], /JBFqnCBsd6RMkjVDRZzb/);
+
+    // 3) Male speaker with custom cloned voiceId -> tries custom first, falls back on 404 to George
+    const rBen = await synthesize({ text: "Treffpunkt Raum 2", senderName: "Ben", voiceId: "CustomBenVoice12345" });
+    assert.equal(rBen.ok, true);
+    assert.match(urls[2], /CustomBenVoice12345/);
+    assert.match(urls[3], /JBFqnCBsd6RMkjVDRZzb/);
+
+    // 4) Female speaker without voiceId -> Sarah
+    const rAiko = await synthesize({ text: "はい、わかりました", senderName: "Aiko Tanaka" });
+    assert.equal(rAiko.ok, true);
+    assert.match(urls[4], /EXAVITQu4vr4xnSDxMaL/);
+  } finally {
+    globalThis.fetch = origFetch;
+    process.env.ELEVENLABS_API_KEY = prevKey;
+    process.env.ELEVENLABS_DEFAULT_VOICE_ID = prevDefault;
+    process.env.ELEVENLABS_MALE_VOICE_ID = prevMale;
     process.env.ELEVENLABS_MODEL_ID = prevModel;
   }
 });
