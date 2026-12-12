@@ -1,0 +1,36 @@
+.panel {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: clamp(16px, 4vw, 22px);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
+}
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.title { font-size: 13px; font-weight: 650; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 6px 14px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); color: var(--ink);
+  font-size: 15px; font-weight: 550; cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.chip:hover { border-color: var(--accent); }
+.chip:focus-visible, .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip:disabled { cursor: progress; opacity: .7; }
+.small .chip { min-height: 32px; padding: 3px 10px; font-size: 13px; }
+.people { display: flex; flex-direction: column; gap: 14px; }
+.person { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px; }
+.person:first-child { border-top: 0; padding-top: 0; }
+.name { min-width: 7ch; font-weight: 600; }
+.button {
+  min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 0;
+  background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.button:disabled { opacity: .7; cursor: progress; }
+.note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.error { margin-top: 10px; font-size: 13px; color: var(--urgent); }
