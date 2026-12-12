@@ -7,7 +7,8 @@ import { Onboarding } from "@/features/profiles/Onboarding";
 
 /**
  * Einstieg (#88): `HomePanel`s der aktiven Features (z. B. profiles → Onboarding),
- * darunter alle Profile (Supabase, sonst Seed) + Bühne.
+ * darunter „App öffnen“ + Profile → Messenger `/app?als=<id>` (#160);
+ * Rollen-Ansicht `/r/<id>` und Bühne als Plan B.
  */
 export default function Home(props: PageProps<"/">) {
   return (
@@ -39,13 +40,31 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
           <Onboarding />
         </section>
       )}
+      <Link
+        href="/app"
+        className="rounded-full bg-accent px-6 py-3 text-lg font-semibold text-on-accent"
+      >
+        App öffnen
+      </Link>
       <nav aria-label="Profile" className="flex flex-wrap justify-center gap-3">
         {profiles.map((p) => (
-          <Link key={p.id} href={`/r/${encodeURIComponent(p.id)}`} className="rounded-full border border-line px-4 py-2">
+          <Link
+            key={p.id}
+            href={`/app?als=${encodeURIComponent(p.id)}`}
+            className="rounded-full border border-line px-4 py-2"
+          >
             {p.name}
           </Link>
         ))}
-        <Link href="/stage" className="rounded-full border border-line px-4 py-2">
+      </nav>
+      <nav aria-label="Plan B" className="flex flex-wrap justify-center gap-3 text-sm text-muted">
+        <span>Rollen-Ansicht (Plan B):</span>
+        {profiles.map((p) => (
+          <Link key={p.id} href={`/r/${encodeURIComponent(p.id)}`} className="underline">
+            {p.name}
+          </Link>
+        ))}
+        <Link href="/stage" className="underline">
           Bühne
         </Link>
       </nav>
