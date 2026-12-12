@@ -191,6 +191,19 @@ test("live: open W-questions are classified as info instead of yes_no", async ()
   assert.match(enWhy.language, /^en/i);
 });
 
+test("live: Japanese speech input keeps Japanese topic and summary", async () => {
+  const intent = await extract({
+    text: "なぜやめなければならないのか？",
+    medium: "speech",
+    language: "ja",
+  });
+  assert.match(intent.language, /^ja/i);
+  assert.equal(intent.kind, "info");
+  assert.equal(intent.options, undefined);
+  assert.match(intent.summary, /[\u3040-\u30ff\u4e00-\u9faf]/);
+  console.log("JA_EXTRACT:", intent.topic, "|", intent.summary);
+});
+
 test("reject malformed inputs", async () => {
   for (const body of [null, {}, { ...participants, text:"test", recipientIds:[] },
     { ...participants, text:"test", recipientIds:[participants.senderId] },
