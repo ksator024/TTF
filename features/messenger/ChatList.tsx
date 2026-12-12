@@ -150,7 +150,9 @@ export function SituationSheet({ me, onClose, onSaved }: { me: Profile; onClose:
                 </span>
                 <span className="flex flex-1 flex-col">
                   <span className="text-[15px] font-semibold">{SITUATION_TEXT[s].label}</span>
-                  <span className="text-[13px] text-muted">{SITUATION_TEXT[s].hint}</span>
+                  <span className="text-[13px] text-muted">
+                    Ausgabe: {modeInfo(s, me.needs).output} · Antwort: {modeInfo(s, me.needs).input}
+                  </span>
                 </span>
                 {me.situation === s && <MIcon name="check" className="text-accent" />}
                 {busy === s && <span className="sr-only">Wird gespeichert</span>}

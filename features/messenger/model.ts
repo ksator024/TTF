@@ -65,10 +65,10 @@ export function time(iso: string): string {
 }
 
 export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> = {
-  default: { label: "Am Schreibtisch", hint: "Nachrichten kommen ganz normal" },
-  meeting: { label: "Im Meeting", hint: "Neues kommt als eine Zeile" },
-  driving: { label: "Unterwegs", hint: "Neues kommt als Sprachnachricht" },
-  busy: { label: "Sport 🚴", hint: "Große Karte, Antwort per Geste" },
+  default: { label: "Normal", hint: "Ausgabe: selbst gewählt · Antwort: Tippen" },
+  meeting: { label: "Meeting", hint: "Ausgabe: Einzeiler · Antwort: Ja/Nein-Tipp" },
+  driving: { label: "Auto", hint: "Ausgabe: Audio · Antwort: Sprache" },
+  busy: { label: "Sport 🚴", hint: "Ausgabe: Karte · Antwort: Geste" },
 };
 
 /**
