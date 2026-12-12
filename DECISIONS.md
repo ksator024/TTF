@@ -17,3 +17,4 @@
 | 2026-12-12 | Team: 3 Tech (ksator024 = A, Kaknase = LLM, miles632 = Medien) + 2 Branding/UI (xxmatze101xx ≈ B, sevsio ≈ D); Rollen B/D locker | tatsächliche Besetzung | A |
 | 2026-12-12 | Issues beim Kickoff vorab zugewiesen statt erst per `/task` | Tech-Kapazität knapp, klare Startwelle; `/task` funktioniert mit eigener Zuweisung weiter | A |
 | 2026-12-12 | Kürzungen: #33 in #32 aufgegangen · #15 Geste nur wenn Spike bis Halbzeit läuft (sonst Buttons) · #37 zuerst nur Text | ~12 h Tech-Kapazität statt ~17 h geplant | A |
+| 2026-12-12 | Daten: Supabase-Zugriff direkt aus dem Client über `@/core/data` (anon key, RLS offen, kein Auth); Nested-Felder (emotion, original, context, options) als jsonb; Audio-Bucket öffentlich | schnellste Umsetzung für Demo, Realtime direkt nutzbar; API-Routes nur wo Keys serverseitig bleiben müssen (LLM, TTS) | A |
