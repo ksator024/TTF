@@ -1,0 +1,40 @@
+:root {
+  --bg: #FAF8F4;
+  --surface: #FFFFFF;
+  --surface-2: #F1EEE8;
+  --ink: #1B2420;
+  --muted: #55605A;
+  --line: #E3DED5;
+  --accent: #1F5C4A;
+  --on-accent: #FFFFFF;
+  --accent-soft: #E3EEDF;
+  --urgent: #A8402A;
+  --urgent-soft: #F7E3DC;
+  --focus: #1F5C4A;
+  --brand-dot: #E6F5C8; /* Lindgrün, nur der Punkt in Logo und Icon */
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px; --radius-pill: 999px;
+  --font-brand: "Fraunces", Georgia, serif; /* nur Logo, Icon, Pitch */
+  --font-text: "Inter", system-ui, sans-serif;
+  --dur-fast: 160ms; --dur-base: 200ms; --dur-slow: 240ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --shadow-1: 0 1px 2px rgb(27 36 32 / .06), 0 8px 24px rgb(27 36 32 / .06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111613;
+    --surface: #171D1A;
+    --surface-2: #1E2622;
+    --ink: #ECEFEA;
+    --muted: #A3AEA8;
+    --line: #2A332E;
+    --accent: #9FD3B5;
+    --on-accent: #0F2A20;
+    --accent-soft: #1F3029;
+    --urgent: #F0A08C;
+    --urgent-soft: #3A211B;
+    --focus: #9FD3B5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; }
+}
