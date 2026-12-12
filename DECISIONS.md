@@ -12,6 +12,7 @@
 | 2026-12-12 | Demo: echte Geräte (Rollen-Routen) + Beamer-Ansicht `/stage`, Fallback Split-Screen | wirkt echt, gleicher Code für Plan B | A |
 | 2026-12-12 | Keine Demo-Simulation: Profile statt fester Personen, Situation manuell, Login nur per Profil-Link | System soll auch außerhalb der Demo funktionieren; echte Auth später | A |
 | 2026-12-12 | Gesten statt DGS-Erkennung (👍/👎/✋) | volle Gebärdenerkennung in 7 h nicht machbar; im Pitch ehrlich benennen | A |
+| 2026-12-12 | Gemeinsamer Vertrag in `core/contract`, Mocks in `core/mocks`, Import über `@/core/...`; Minimal-`package.json` (nur TypeScript) vor dem Next-Gerüst | Features sind sofort entblockt, CI prüft typecheck ab jetzt; #17 baut Next darauf auf | A |
 | 2026-12-12 | Kein Apple-Native | zweiter Stack + Signing zu teuer, Safari kann Mikro/Kamera/Audio | A |
 | 2026-12-12 | Team: 3 Tech (ksator024 = A, Kaknase = LLM, miles632 = Medien) + 2 Branding/UI (xxmatze101xx ≈ B, sevsio ≈ D); Rollen B/D locker | tatsächliche Besetzung | A |
 | 2026-12-12 | Issues beim Kickoff vorab zugewiesen statt erst per `/task` | Tech-Kapazität knapp, klare Startwelle; `/task` funktioniert mit eigener Zuweisung weiter | A |
