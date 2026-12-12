@@ -17,3 +17,4 @@
 | 2026-12-12 | Team: 3 Tech (ksator024 = A, Kaknase = LLM, miles632 = Medien) + 2 Branding/UI (xxmatze101xx ≈ B, sevsio ≈ D); Rollen B/D locker | tatsächliche Besetzung | A |
 | 2026-12-12 | Issues beim Kickoff vorab zugewiesen statt erst per `/task` | Tech-Kapazität knapp, klare Startwelle; `/task` funktioniert mit eigener Zuweisung weiter | A |
 | 2026-12-12 | Kürzungen: #33 in #32 aufgegangen · #15 Geste nur wenn Spike bis Halbzeit läuft (sonst Buttons) · #37 zuerst nur Text | ~12 h Tech-Kapazität statt ~17 h geplant | A |
+| 2026-12-12 | Auto-Discovery per Turbopack `import.meta.glob` über `features/*/feature.ts(x)` (+ `input.ts` für Client), Flags: Manifest → `TTF_FLAGS` → `?flags=`; API unter `/api/f/<feature>`; Profile vorerst aus Mocks | kein Codegen, keine globalen Dateien pro Feature; Flags ohne Redeploy testbar | A |
