@@ -1,4 +1,5 @@
 import { getSupabase } from "./client";
+import { isLocalMode } from "./mode";
 
 export const AUDIO_BUCKET = "audio";
 
@@ -16,6 +17,9 @@ const EXT: Record<string, string> = {
  * (→ `Original.audioUrl`). Für MediaRecorder-Blobs (Chrome: webm, Safari: mp4).
  */
 export async function uploadAudio(blob: Blob, prefix = "original"): Promise<string> {
+  // Lokal: Data-URL, damit auch andere Tabs die Aufnahme abspielen können.
+  if (isLocalMode()) return blobToDataUrl(blob);
+
   const type = (blob.type || "audio/webm").split(";")[0];
   const ext = EXT[type] ?? "bin";
   const path = `${prefix}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
@@ -25,4 +29,13 @@ export async function uploadAudio(blob: Blob, prefix = "original"): Promise<stri
   if (error) throw new Error(`Audio hochladen: ${error.message}`);
 
   return storage.getPublicUrl(path).data.publicUrl;
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("Audio lesen fehlgeschlagen"));
+    reader.readAsDataURL(blob);
+  });
 }

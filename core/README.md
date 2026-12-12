@@ -21,4 +21,14 @@ const intent = await createIntent({ ...extracted, original: { text, audioUrl, me
 const stop = onReply((r) => console.log(r), intent.id); // live; stop() im Cleanup
 ```
 
+### Realtime + lokaler Fallback (#21)
+
+- Live-Updates über ein `SyncChannel`-Interface: `onIntent`, `onIntentFor(profilId, cb)`, `onReply(cb, intentId?)`, `onProfile(cb, profilId?)`.
+- Ohne Supabase-Env (oder `NEXT_PUBLIC_DATA_MODE=local`, oder im Browser `setDataMode("local")` + Reload) laufen **alle** Funktionen aus `@/core/data` lokal: localStorage + BroadcastChannel. Zwei Tabs im selben Browser synchronisieren dann ohne Netz (Split-Screen-Fallback). Audio wird lokal als Data-URL gespeichert.
+- `getDataMode()` zeigt den aktiven Modus, `resetLocal()` leert die lokalen Daten in allen Tabs (`onLocalReset` hört darauf).
+
+```ts
+useEffect(() => onIntentFor(profil.id, (i) => setIntents((xs) => [i, ...xs])), [profil.id]);
+```
+
 Änderung am Vertrag nötig → Issue mit Label `core` an A.
