@@ -6,7 +6,6 @@ import { cx } from "@/design/ui";
 import { inputSpeech, speechErrorMessage } from "@/features/input-speech/input";
 import { Avatar, IncomingIntent, OutgoingIntent, PendingBubble, ReplyBubble } from "./Bubbles";
 import { MIcon, type MIconName } from "./icons";
-import { useSendMedium } from "./sendMedium";
 import { convKey, firstName, intentKey, SITUATION_TEXT, type Conversation } from "./model";
 import { SEED_GROUPS } from "./seed";
 import type { MessengerApi, Pending } from "./useMessenger";
@@ -64,8 +63,6 @@ function Composer({ me, conv, api }: { me: Profile; conv: Conversation; api: Mes
   const [seconds, setSeconds] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const others = conv.members.filter((m) => m !== me.id);
-  const [send] = useSendMedium(me.id);
-  const speechFirst = me.situation === "default" && send === "speech";
   const placeholder = conv.isGroup ? `Nachricht an ${conv.name}` : `Nachricht an ${firstName(api.people.get(others[0] ?? "")?.name)}`;
 
   useEffect(() => {
@@ -123,22 +120,6 @@ function Composer({ me, conv, api }: { me: Profile; conv: Conversation; api: Mes
           className={cx(ROUND, "bg-accent text-on-accent disabled:opacity-60")}
         >
           <MIcon name="send" size={20} />
-        </button>
-      </footer>
-    );
-  }
-
-  if (speechFirst) {
-    return (
-      <footer className="flex flex-col bg-bg px-2.5 pb-[max(env(safe-area-inset-bottom),12px)] pt-2">
-        {notice && (
-          <p role="status" className="mb-1.5 px-3 text-[13px] text-urgent">
-            {notice}
-          </p>
-        )}
-        <button type="button" onClick={startRec} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-semibold text-on-accent">
-          <MIcon name="mic" size={20} />
-          Sprachnachricht aufnehmen
         </button>
       </footer>
     );

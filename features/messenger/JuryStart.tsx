@@ -6,7 +6,6 @@ import type { Need, Profile } from "@/core/contract";
 import { getProfile, upsertProfiles } from "@/core/data";
 import { Segmented } from "./ChatList";
 import { isJury } from "./model";
-import { writeSendMedium, type SendMedium } from "./sendMedium";
 
 const ME_KEY = "meant.me";
 
@@ -14,10 +13,6 @@ const RECEIVE: { id: Need; label: string }[] = [
   { id: "text", label: "Text" },
   { id: "audio", label: "Sprache" },
   { id: "visual", label: "Karte" },
-];
-const SEND: { id: SendMedium; label: string }[] = [
-  { id: "text", label: "Tippen" },
-  { id: "speech", label: "Sprache" },
 ];
 
 const slug = (s: string) =>
@@ -33,7 +28,6 @@ export function JuryStart() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [receive, setReceive] = useState<Need>("text");
-  const [send, setSend] = useState<SendMedium>("text");
   const [lang, setLang] = useState<Lang>("de");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +53,6 @@ export function JuryStart() {
     const needs: Need[] = [receive, ...RECEIVE.map((r) => r.id).filter((x) => x !== receive)];
     try {
       await upsertProfiles([{ id, name: n, language: lang, needs, verbosity: "short", situation: "default" }]);
-      writeSendMedium(id, send);
       open(id);
     } catch (e) {
       console.warn("[jury] Profil nicht gespeichert", e);
@@ -98,7 +91,6 @@ export function JuryStart() {
       </label>
       <Segmented label="Sprache" options={LANG} value={lang} onPick={setLang} />
       <Segmented label="Empfangen" options={RECEIVE} value={receive} onPick={setReceive} />
-      <Segmented label="Senden" options={SEND} value={send} onPick={setSend} />
       <button
         type="submit"
         disabled={!name.trim() || busy}
@@ -106,7 +98,7 @@ export function JuryStart() {
       >
         {busy ? "Einen Moment …" : "Zum Jury-Chat"}
       </button>
-      <p className="text-[13px] text-muted">Modus: Normal. Empfangen und Senden lassen sich im Chat jederzeit ändern.</p>
+      <p className="text-[13px] text-muted">Modus: Normal. Wie Nachrichten ankommen, lässt sich im Chat jederzeit ändern. Senden per Textfeld oder Mikrofon.</p>
       {error && <p role="alert" className="text-urgent">{error}</p>}
     </form>
   );
