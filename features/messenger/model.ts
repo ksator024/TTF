@@ -2,8 +2,18 @@
 import type { Intent, Profile, ReplyIntent, Situation } from "@/core/contract";
 import { SEED_GROUPS } from "./seed";
 
-export const convKey = (ids: string[]) => [...new Set(ids)].sort().join(",");
+/** Jury-Profile (Schnellstart auf der Startseite) haben die ID `j-…` und teilen sich einen Chat. */
+export const isJury = (id: string) => id.startsWith("j-");
+export const JURY_KEY = "jury";
+
+const rawKey = (ids: string[]) => [...new Set(ids)].sort().join(",");
+/** Schlüssel einer Unterhaltung. Alles nur unter Jury-Profilen landet im gemeinsamen Jury-Chat, egal wer wann dazukam. */
+export const convKey = (ids: string[]) => {
+  const k = rawKey(ids);
+  return k && k.split(",").every(isJury) ? JURY_KEY : k;
+};
 export const intentKey = (i: Pick<Intent, "senderId" | "recipientIds">) => convKey([i.senderId, ...i.recipientIds]);
+const juryMembers = (people: Map<string, Profile>, me: string) => [...new Set([me, ...[...people.keys()].filter(isJury)])].sort();
 
 export type Conversation = {
   key: string;
@@ -16,6 +26,7 @@ export type Conversation = {
 
 export function convName(members: string[], me: string, people: Map<string, Profile>): string {
   const key = convKey(members);
+  if (key === JURY_KEY) return "Jury";
   const group = SEED_GROUPS.find((g) => convKey(g.members) === key);
   if (group) return group.name;
   const others = members.filter((m) => m !== me).map((m) => people.get(m)?.name ?? "Unbekannt");
@@ -27,12 +38,13 @@ export function conversations(intents: Intent[], replies: ReplyIntent[], me: str
   const add = (members: string[]) => {
     const key = convKey(members);
     if (!map.has(key)) {
-      const ms = key.split(",");
-      map.set(key, { key, members: ms, name: convName(ms, me, people), isGroup: ms.length > 2 });
+      const ms = key === JURY_KEY ? juryMembers(people, me) : key.split(",");
+      map.set(key, { key, members: ms, name: convName(ms, me, people), isGroup: key === JURY_KEY || ms.length > 2 });
     }
     return map.get(key)!;
   };
   for (const g of SEED_GROUPS) if (g.members.includes(me)) add(g.members);
+  if (isJury(me)) add([me]);
   const byId = new Map(intents.map((i) => [i.id, i]));
   for (const i of intents) {
     const c = add([i.senderId, ...i.recipientIds]);
@@ -85,11 +97,12 @@ export const MODE: Record<Situation, { activity: string; source: string; output:
 
 const OUTPUT_BY_NEED: Record<string, string> = { text: "Text", audio: "Audio", visual: "Karte" };
 
-/** Modus · Ausgabe · Antwort für die Anzeige. In „Normal“ gilt das selbst gewählte Medium (needs[0]). */
-export function modeInfo(situation: Situation, needs?: readonly string[]) {
+/** Modus · Ausgabe · Antwort für die Anzeige. In „Normal“ gilt das selbst gewählte Medium (needs[0] bzw. `send`). */
+export function modeInfo(situation: Situation, needs?: readonly string[], send?: "text" | "speech") {
   const m = MODE[situation];
   const output = situation === "default" ? (OUTPUT_BY_NEED[needs?.[0] ?? ""] ?? m.output) : m.output;
-  return { mode: m.activity, output, input: m.input, source: m.source };
+  const input = situation === "default" && send === "speech" ? "Sprache" : m.input;
+  return { mode: m.activity, output, input, source: m.source };
 }
 
 const baseLang = (l?: string) => (l ?? "").split("-")[0].toLowerCase();

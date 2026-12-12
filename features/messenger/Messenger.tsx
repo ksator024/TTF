@@ -1,13 +1,13 @@
 "use client";
 // messenger · Vollbild-App (#101): Handy = Liste → Chat, Desktop = Liste links, Chat rechts.
 // Profil kommt aus `?als=<profil-id>` oder dem letzten gewählten Profil (kein Login, Demo).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/design/ui";
 import { Avatar } from "./Bubbles";
 import { ChatList, NewChatSheet, SituationSheet } from "./ChatList";
 import { ChatView } from "./ChatView";
 import { ModeBanner } from "./ModeBanner";
-import { convKey, convName, conversations, SITUATION_TEXT, type Conversation } from "./model";
+import { convKey, convName, conversations, isJury, JURY_KEY, SITUATION_TEXT, type Conversation } from "./model";
 import { SEED_IDS } from "./seed";
 import { useMessenger } from "./useMessenger";
 
@@ -93,14 +93,22 @@ export function Messenger() {
     for (const members of extra) {
       const key = convKey(members);
       if (!list.some((c) => c.key === key)) {
-        const ms = key.split(",");
-        list.unshift({ key, members: ms, name: convName(ms, me.id, people), isGroup: ms.length > 2 });
+        const ms = key === JURY_KEY ? members : key.split(",");
+        list.unshift({ key, members: ms, name: convName(ms, me.id, people), isGroup: key === JURY_KEY || ms.length > 2 });
       }
     }
     return list;
   }, [api.intents, api.replies, me, people, extra]);
 
   const active = convs.find((c) => c.key === activeKey) ?? null;
+
+  // Jury landet direkt im gemeinsamen Jury-Chat (einmal je Profil).
+  const openedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!me || openedFor.current === me.id) return;
+    openedFor.current = me.id;
+    if (isJury(me.id)) setActiveKey(JURY_KEY);
+  }, [me]);
 
   // Unbekanntes Profil in der URL → Auswahl zeigen.
   const unknown = ready && api.loaded && meId && !me;
