@@ -107,8 +107,8 @@ test("live: Japanese button-mode info W-question has no actions and no はい/�
     context: [],
     deadline: undefined,
   };
-  const profile = { ...mockProfileEnglish, id: "p-ja-busy", name: "Aiko", language: "ja", situation: "busy" };
-  const response = await send(JSON.stringify({ intent, profile, situation: "busy" }));
+  const profile = { ...mockProfileEnglish, id: "p-ja-meeting", name: "Aiko", language: "ja", situation: "meeting" };
+  const response = await send(JSON.stringify({ intent, profile, situation: "meeting" }));
   assert.equal(response.status, 200);
   const rendering = await response.json();
   assert.notEqual(rendering.isFallback, true);
@@ -167,4 +167,68 @@ test("live: Japanese voice message translates to German speech without falling b
   assert.notEqual(d2.isFallback, true);
   assert.equal(d2.language, "de");
   assert.doesNotMatch(d2.text, /[\u3040-\u30ff]/);
+});
+
+test("sameNumbers and consistent handle thousands separators, percent spacing, spoken thousands, and Nothing/Kein", () => {
+  assert.ok(sameNumbers("1,200 units, 5% off", "1.200 Stück, 5 % Rabatt"));
+  assert.ok(sameNumbers("1,200 units, 5% off", "1200 Stück, 5 Prozent Rabatt"));
+  assert.ok(sameNumbers("22,000 EUR", "22.000 €"));
+  assert.ok(sameNumbers("22k", "22.000 €"));
+  assert.ok(sameNumbers("2,000 instead of 1,200", "2000 statt 1.200"));
+  assert.ok(consistent(
+    {
+      ...mockIntent,
+      kind: "info",
+      language: "en",
+      topic: "Sensor housings",
+      summary: "The sensor housings from Stuttgart passed TÜV. Delivery is Thursday, 1,200 units. Nothing to do, just FYI.",
+      context: [{ label: "Delivery", value: "Thursday, 1,200 units" }],
+    },
+    "Die Sensorgehäuse aus Stuttgart haben den TÜV bestanden. Lieferung ist am Donnerstag mit 1.200 Stück. Kein Handlungsbedarf, nur zur Info.",
+    "de",
+  ));
+});
+
+test("live: situation busy (Demo Sport) renders visual card with Ja/Nein for Tom (needs text)", async () => {
+  if (!process.env.DEEPSEEK_API_KEY?.trim()) return;
+  const tomBusy = {
+    ...mockProfileEnglish,
+    id: "m-tom",
+    name: "Tom Weber",
+    language: "de",
+    needs: ["text"],
+    verbosity: "short",
+    situation: "busy",
+  };
+  const intent = {
+    ...mockIntent,
+    id: "i-demo-sport-165",
+    kind: "yes_no",
+    topic: "Supplier discount",
+    summary: "Supplier offers 5% off if we take 2,000 units instead of 1,200. Go for it?",
+    language: "en",
+    context: [
+      { label: "Discount", value: "5% off" },
+      { label: "Quantity", value: "2,000 units instead of 1,200" },
+    ],
+    deadline: undefined,
+    original: {
+      text: "Supplier offers 5% off if we take 2,000 units instead of 1,200. Go for it?",
+      medium: "text",
+      language: "en",
+    },
+  };
+  const response = await send(JSON.stringify({ intent, profile: tomBusy, situation: "busy" }));
+  assert.equal(response.status, 200);
+  const rendering = await response.json();
+  assert.notEqual(rendering.isFallback, true);
+  assert.equal(rendering.medium, "visual");
+  assert.equal(rendering.adapterId, "output-visual");
+  assert.equal(rendering.length, "short");
+  assert.equal(rendering.language, "de");
+  assert.deepEqual(rendering.actions.map((a) => [a.answer, a.label]), [["yes", "Ja"], ["no", "Nein"]]);
+  assert.match(rendering.text, /5\s*%|5\s+Prozent/i);
+  assert.match(rendering.text, /2[.,]?000/);
+  assert.match(rendering.text, /1[.,]?200/);
+  console.log("DEMO_3_BUSY_VISUAL:", rendering.text);
 });

@@ -6,10 +6,10 @@ type Mode = Pick<Rendering, "adapterId" | "length"> & { medium: keyof typeof ins
 type Copy = { text: string; labels?: string[]; replyBy?: string };
 
 function selectMode({ profile, situation = profile.situation }: RequestData): Mode {
-  if (situation === "meeting" || situation === "busy") {
+  if (situation === "meeting") {
     return { medium: "button", adapterId: "output-buttons", length: "short" };
   }
-  if (profile.needs[0] === "visual") {
+  if (situation === "busy" || profile.needs[0] === "visual") {
     return { medium: "visual", adapterId: "output-visual", length: "short" };
   }
   if (situation === "driving" || profile.needs[0] === "audio") {
