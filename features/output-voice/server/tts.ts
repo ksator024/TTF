@@ -40,10 +40,10 @@ const API = "https://api.elevenlabs.io/v1/text-to-speech";
 const MODEL_EXPRESSIVE = "eleven_v3";
 /** Schnelles, günstiges Modell als zweiter Versuch: Ton nur über voice_settings. */
 const MODEL_FAST = "eleven_flash_v2_5";
-/** Vorgefertigte ElevenLabs-Stimme, falls weder Profil noch ENV eine Voice-ID liefern. */
-const BUILTIN_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb";
-/** Schutz für die Credits: längere Texte gehen an den Browser-Fallback. */
-const MAX_CHARS = 800;
+/** Vorgefertigte ElevenLabs-Stimme (Sarah), falls weder Profil noch ENV eine gültige Voice-ID liefern. */
+const BUILTIN_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
+/** Schutz für die Credits: längere Texte werden sauber gekürzt statt abgelehnt. */
+const MAX_CHARS = 1200;
 const CACHE_LIMIT = 50;
 
 // Reihenfolge = Priorität: bei „locker, etwas eilig“ gewinnt „eilig“.
@@ -80,33 +80,50 @@ export function detectMood(emotion?: string): Mood {
   return "neutral";
 }
 
+const unknownVoices = new Set<string>();
+
 function pickVoiceId(fromProfile?: string): string {
-  const candidates = [fromProfile, process.env.ELEVENLABS_DEFAULT_VOICE_ID, BUILTIN_VOICE_ID];
+  const envDefault = process.env.ELEVENLABS_DEFAULT_VOICE_ID?.trim();
+  const candidates = [fromProfile?.trim(), envDefault, BUILTIN_VOICE_ID];
   // Nur einfache IDs zulassen: die ID landet im URL-Pfad.
-  return candidates.find((id) => typeof id === "string" && /^[A-Za-z0-9]{10,40}$/.test(id)) ?? BUILTIN_VOICE_ID;
+  return (
+    candidates.find(
+      (id) => typeof id === "string" && /^[A-Za-z0-9]{10,40}$/.test(id) && !unknownVoices.has(id),
+    ) ?? BUILTIN_VOICE_ID
+  );
+}
+
+function clipText(raw: string, max: number): string {
+  if (raw.length <= max) return raw;
+  const slice = raw.slice(0, max - 2);
+  const cut = slice.lastIndexOf(" ");
+  return (cut > max * 0.6 ? slice.slice(0, cut) : slice).trimEnd() + " …";
 }
 
 const cache = new Map<string, { audio: ArrayBuffer; model: string; mood: Mood }>();
 
 /**
- * Erzeugt MP3 über ElevenLabs. Höchstens zwei API-Aufrufe pro Anfrage (v3, dann Flash),
- * gleiche Anfragen kommen aus dem Cache – keine Schleifen, kein doppeltes Bezahlen.
+ * Erzeugt MP3 über ElevenLabs. Bei 404 auf einer Profil-Voice-ID fällt sie automatisch
+ * auf die Standard-ElevenLabs-Stimme (Sarah) zurück. Gleiche Anfragen kommen aus dem Cache.
  */
 export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
-  const apiKey = process.env.ELEVENLABS_API_KEY;
+  const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
   if (!apiKey) return { ok: false, status: 503, reason: "no-api-key" };
 
-  const text = typeof input.text === "string" ? input.text.trim() : "";
-  if (!text) return { ok: false, status: 400, reason: "empty-text" };
-  if (text.length > MAX_CHARS) return { ok: false, status: 413, reason: "text-too-long" };
+  const rawText = typeof input.text === "string" ? input.text.trim() : "";
+  if (!rawText) return { ok: false, status: 400, reason: "empty-text" };
+  const text = clipText(rawText, MAX_CHARS);
 
-  const voiceId = pickVoiceId(input.voiceId);
+  const primaryVoice = pickVoiceId(input.voiceId);
+  const fallbackVoice = pickVoiceId(undefined);
+  const voices = primaryVoice === fallbackVoice ? [primaryVoice] : [primaryVoice, fallbackVoice];
   const mood = detectMood(input.emotion);
   const m = MOODS[mood];
 
-  const cacheKey = JSON.stringify([voiceId, mood, text]);
-  const hit = cache.get(cacheKey);
-  if (hit) return { ok: true, ...hit };
+  for (const v of voices) {
+    const hit = cache.get(JSON.stringify([v, mood, text]));
+    if (hit) return { ok: true, ...hit };
+  }
 
   const attempts = [
     {
@@ -124,29 +141,40 @@ export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
   ];
 
   let failure = { status: 502, reason: "elevenlabs-unreachable" };
-  for (const attempt of attempts) {
-    try {
-      const res = await fetch(`${API}/${voiceId}?output_format=mp3_44100_128`, {
-        method: "POST",
-        headers: { "xi-api-key": apiKey, "Content-Type": "application/json", Accept: "audio/mpeg" },
-        body: JSON.stringify(attempt.body),
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (res.ok) {
-        const audio = await res.arrayBuffer();
-        if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
-        cache.set(cacheKey, { audio, model: attempt.model, mood });
-        return { ok: true, audio, model: attempt.model, mood };
+  for (const voiceId of voices) {
+    let voiceNotFound = false;
+    for (const attempt of attempts) {
+      try {
+        const res = await fetch(`${API}/${voiceId}?output_format=mp3_44100_128`, {
+          method: "POST",
+          headers: { "xi-api-key": apiKey, "Content-Type": "application/json", Accept: "audio/mpeg" },
+          body: JSON.stringify(attempt.body),
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (res.ok) {
+          const audio = await res.arrayBuffer();
+          const cacheKey = JSON.stringify([voiceId, mood, text]);
+          if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+          cache.set(cacheKey, { audio, model: attempt.model, mood });
+          return { ok: true, audio, model: attempt.model, mood };
+        }
+        const detail = (await res.text().catch(() => "")).slice(0, 300);
+        console.warn(`[output-voice] ${attempt.model} (${voiceId}) → HTTP ${res.status}: ${detail}`);
+        failure = { status: 502, reason: `elevenlabs-${res.status}` };
+        // Voice-ID im Account unbekannt → direkt auf Fallback-Stimme wechseln statt zweites Modell mit toter ID probieren.
+        if (res.status === 404 && voiceId !== fallbackVoice) {
+          unknownVoices.add(voiceId);
+          voiceNotFound = true;
+          break;
+        }
+        // Falscher Key oder Credits/Rate-Limit: ein zweites Modell hilft nicht.
+        if (res.status === 401 || res.status === 402 || res.status === 429) return { ok: false, ...failure };
+      } catch (err) {
+        console.warn(`[output-voice] ${attempt.model} (${voiceId}) → ${(err as Error).name}: ${(err as Error).message}`);
+        failure = { status: 502, reason: "elevenlabs-unreachable" };
       }
-      const detail = (await res.text().catch(() => "")).slice(0, 300);
-      console.warn(`[output-voice] ${attempt.model} → HTTP ${res.status}: ${detail}`);
-      failure = { status: 502, reason: `elevenlabs-${res.status}` };
-      // Falscher Key oder Credits/Rate-Limit: ein zweites Modell hilft nicht.
-      if (res.status === 401 || res.status === 402 || res.status === 429) break;
-    } catch (err) {
-      console.warn(`[output-voice] ${attempt.model} → ${(err as Error).name}: ${(err as Error).message}`);
-      failure = { status: 502, reason: "elevenlabs-unreachable" };
     }
+    if (!voiceNotFound) break;
   }
   return { ok: false, ...failure };
 }

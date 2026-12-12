@@ -68,7 +68,7 @@ export function VoiceOutput({ rendering, sender, endpoint }: Props) {
     );
   }
   return (
-    <p aria-live="polite" className="text-sm opacity-70">
+    <p aria-live="polite" className="text-sm opacity-70" title={last?.via === "browser" ? last.reason : undefined}>
       🔊 Ton an{last?.via === "browser" ? " · Standardstimme (Fallback)" : ""}
     </p>
   );
