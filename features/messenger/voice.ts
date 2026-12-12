@@ -27,6 +27,19 @@ export function unlockVoice() {
 
 export const voiceUnlocked = () => unlocked;
 
+// Demo Szene 1 (#169): Der Chat startet leer, Lisas Sprachmemo ist die erste Sprachnachricht – es gibt
+// vorher nichts zum Antippen. Deshalb gibt schon der erste beliebige Tipp im Messenger (z. B. Chat öffnen)
+// den Ton frei; danach spielen neue Sprachnachrichten von selbst. iOS zählt click/touchend als Nutzeraktion.
+if (typeof window !== "undefined") {
+  const events = ["click", "touchend", "keydown"] as const;
+  // Erst abmelden, wenn die Freigabe wirklich geklappt hat – sonst beim nächsten Tipp nochmal.
+  const onFirstTap = () => {
+    if (unlocked) events.forEach((e) => window.removeEventListener(e, onFirstTap, true));
+    else unlockVoice();
+  };
+  events.forEach((e) => window.addEventListener(e, onFirstTap, true));
+}
+
 export function stopVoice() {
   audio?.pause();
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
