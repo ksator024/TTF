@@ -11,7 +11,6 @@ import { ModeLine } from "./ModeBanner";
 import { firstName, intentKey, modeInfo, replyText, SITUATION_TEXT, time, type Conversation } from "./model";
 import { isListed } from "./seed";
 import type { MessengerApi } from "./useMessenger";
-import { useSendMedium, type SendMedium } from "./sendMedium";
 
 const ROUND = "flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease)] active:scale-[.97]";
 const SIT_ICON: Record<Situation, MIconName> = { default: "desk", meeting: "meeting", driving: "move", busy: "busy" };
@@ -55,10 +54,6 @@ const MEDIA: { need: Need; label: string }[] = [
   { need: "visual", label: "Karte" },
 ];
 
-const SEND: { id: SendMedium; label: string }[] = [
-  { id: "text", label: "Tippen" },
-  { id: "speech", label: "Sprache" },
-];
 
 /** Umschalter mit Beschriftung links, z. B. „Empfangen: Text | Sprache | Karte“. */
 export function Segmented<T extends string>({ label, options, value, onPick }: { label: string; options: { id: T; label: string }[]; value: T; onPick: (v: T) => void }) {
@@ -103,11 +98,9 @@ function MediaPicker({ me, api }: { me: Profile; api: MessengerApi }) {
       setError(true);
     }
   };
-  const [send, setSend] = useSendMedium(me.id);
   return (
     <div className="mt-3 flex flex-col gap-1.5">
       <Segmented label="Empfangen" options={MEDIA.map((m) => ({ id: m.need, label: m.label }))} value={current} onPick={(n) => void pick(n)} />
-      <Segmented label="Senden" options={SEND} value={send} onPick={setSend} />
       {error && (
         <p role="alert" className="text-[13px] text-urgent">
           Nicht gespeichert. Nochmal tippen.
@@ -269,8 +262,7 @@ export function ChatList({
   const openCount = withOpen.filter((x) => x.open.length).length;
   const shown = filter === "open" ? withOpen.filter((x) => x.open.length) : withOpen;
   const sit = SITUATION_TEXT[me.situation];
-  const [send] = useSendMedium(me.id);
-  const mode = modeInfo(me.situation, me.needs, send);
+  const mode = modeInfo(me.situation, me.needs);
 
   // Vorschau in der eigenen Darstellung: letzte eingehende Nachricht je Chat vorbereiten.
   useEffect(() => {

@@ -43,6 +43,33 @@ function normalize(i: Intent): Intent {
   };
 }
 
+const base = (l?: string) => (l ?? "").split("-")[0].toLowerCase();
+
+/**
+ * render-message verwirft Übersetzungen, die seine Faktenprüfung nicht bestehen, und liefert dann das Original
+ * (z. B. kurze Chat-Sätze). Steht das Original in einer anderen Sprache als das Profil, wenigstens wörtlich übersetzen.
+ */
+async function translateFallback(r: Rendering, intent: Intent, profile: Profile): Promise<Rendering> {
+  const shown = r as Rendering & { isFallback?: boolean };
+  if (!shown.isFallback || !shown.text?.trim() || base(shown.language) === base(profile.language)) return r;
+  try {
+    const { POST } = await import("@/features/original-view/route");
+    const res = await POST(
+      new Request("http://internal/api/f/original-view", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: shown.text, from: shown.language, to: profile.language }),
+      }),
+    );
+    if (!res.ok) return r;
+    const t = (await res.json()) as { translation?: string | null };
+    if (!t.translation?.trim()) return r;
+    return { ...r, text: t.translation.trim(), language: profile.language, isFallback: false } as Rendering;
+  } catch {
+    return r;
+  }
+}
+
 export async function handleRender(req: Request): Promise<Response> {
   const body = (await req.json().catch(() => null)) as { intent?: unknown; profile?: unknown; situation?: unknown } | null;
   if (!body || !isIntent(body.intent) || !isProfile(body.profile)) {
@@ -70,7 +97,7 @@ export async function handleRender(req: Request): Promise<Response> {
     if (cache.size > MAX) cache.delete(cache.keys().next().value!);
   }
   try {
-    return Response.json(await pending);
+    return Response.json(await translateFallback(await pending, intent, profile));
   } catch (e) {
     console.warn("[messenger] Rendering fehlgeschlagen", e);
     return Response.json({ error: "Darstellung nicht verfügbar." }, { status: 502 });
