@@ -1,5 +1,5 @@
 // Onboarding-Antworten → Profil. Rein, ohne React, damit leicht prüfbar.
-import type { LanguageCode, Need, Situation, Verbosity } from "@/core/contract";
+import type { LanguageCode, MediumPreference, Need, Situation, Verbosity } from "@/core/contract";
 import type { NewProfile } from "@/core/data";
 
 export type Barrier = "hard_of_hearing" | "deaf" | "mute" | "blind";
@@ -33,6 +33,14 @@ export const MEDIUM_CHOICES: { id: MediumChoice; label: string; icon: string; ne
   { id: "icons", label: "Als Karte mit Icons", icon: "🖼️", need: "visual" },
 ];
 
+/** Quiz-Antwort → Medium im Profil (#95). */
+export const MEDIUM_PREFERENCE: Record<MediumChoice, MediumPreference> = {
+  oneliner: { need: "text", verbosity: "short" },
+  voice: { need: "audio", verbosity: "short" },
+  detailed: { need: "text", verbosity: "long" },
+  icons: { need: "visual", verbosity: "short" },
+};
+
 export const QUIZ: { situation: Situation; icon: string; scene: string }[] = [
   { situation: "driving", icon: "🚗", scene: "Du sitzt im Auto. Dein Team fragt, ob Donnerstag 10 Uhr passt." },
   { situation: "meeting", icon: "👥", scene: "Du bist mitten in einem Meeting. Dieselbe Frage kommt rein." },
@@ -63,8 +71,9 @@ export function blockedChoices(barriers: Barrier[]): MediumChoice[] {
 export const wantsVoiceStep = (barriers: Barrier[]) => !barriers.includes("mute");
 
 /**
- * Variante A (mit Baran abgestimmt): alles abfragen, aber nur in die vorhandenen
- * Profil-Felder schreiben. Barrieren gehen vor, dann Schreibtisch-Antwort, dann der Rest.
+ * Alles abfragen und ins Profil schreiben. Barrieren gehen vor, dann Schreibtisch-Antwort,
+ * dann der Rest. Sprache je Lebensbereich und Medium je Situation landen seit #95 in
+ * `languageByContext` / `mediumBySituation` (Migration 0002).
  */
 export function toProfile(a: Answers): NewProfile {
   const needs: Need[] = [];
@@ -91,12 +100,20 @@ export function toProfile(a: Answers): NewProfile {
 
   const verbosity: Verbosity = a.quiz.default === "detailed" ? "long" : "short";
 
+  const mediumBySituation: Partial<Record<Situation, MediumPreference>> = {};
+  for (const s of order) {
+    const c = a.quiz[s];
+    if (c) mediumBySituation[s] = MEDIUM_PREFERENCE[c];
+  }
+
   return {
     name: a.name.trim(),
     language: a.language,
     needs: filtered.length ? filtered : ["text"],
     verbosity,
     situation: "default",
+    languageByContext: { ...a.languageByContext },
+    ...(Object.keys(mediumBySituation).length ? { mediumBySituation } : {}),
     ...(a.voiceId ? { voiceId: a.voiceId } : {}),
   };
 }
@@ -105,4 +122,12 @@ export function toProfile(a: Answers): NewProfile {
 export function deviceLanguage(): LanguageCode {
   const nav = typeof navigator === "undefined" ? "de" : (navigator.language || "de").slice(0, 2).toLowerCase();
   return LANGUAGES.some((l) => l.code === nav) ? nav : "de";
+}
+
+/** Ohne die Kontext-Felder – Rückfall, falls Migration 0002 noch nicht eingespielt ist. */
+export function withoutContextFields(p: NewProfile): NewProfile {
+  const rest = { ...p };
+  delete rest.languageByContext;
+  delete rest.mediumBySituation;
+  return rest;
 }

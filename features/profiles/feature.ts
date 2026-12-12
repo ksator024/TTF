@@ -1,4 +1,5 @@
 import { defineFeature } from "@/core/registry/types";
+import { Onboarding } from "./Onboarding";
 import { ProfileRolePanel, ProfilesStagePanel } from "./panels";
 import { handleVoiceClone } from "./server/voice-clone";
 
@@ -10,6 +11,7 @@ import { handleVoiceClone } from "./server/voice-clone";
 export default defineFeature({
   id: "profiles",
   title: "Profile & Onboarding",
+  HomePanel: Onboarding,
   RolePanel: ProfileRolePanel,
   StagePanel: ProfilesStagePanel,
   api: {

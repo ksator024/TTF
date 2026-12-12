@@ -9,7 +9,7 @@
 3. Medium-Quiz: Auto, Meeting, Schreibtisch → je eine von 4 Darstellungen.
 4. Stimmenprofil: Text vorlesen (≥ 10 s) → `POST /api/f/profiles/voice` → ElevenLabs Instant Voice Clone → `voiceId`.
 
-**Speichern (Variante A):** nur in die vorhandenen `Profile`-Felder (`language` = Hauptsprache, `needs` aus Barrieren + Quiz, `verbosity` aus der Schreibtisch-Antwort, `voiceId`). Sprache je Kontext und Medium je Situation liegen bis zur Core-Erweiterung nur lokal (`ttf:profiles:prefs:<id>`). Mapping: `lib/onboarding.ts › toProfile`.
+**Speichern:** `language` = Hauptsprache, `needs` aus Barrieren + Quiz, `verbosity` aus der Schreibtisch-Antwort, `voiceId`, dazu seit #95 `languageByContext` (Arbeit/Privat) und `mediumBySituation` (oneliner → text/short, voice → audio/short, detailed → text/long, icons → visual/short). Fehlt Migration 0002 in Supabase, wird ohne diese beiden Felder gespeichert; lokal liegen sie zusätzlich in `ttf:profiles:prefs:<id>`. Startseite: `HomePanel: Onboarding` (#95). Mapping: `lib/onboarding.ts › toProfile`.
 
 **Wo:** `/stage` → „Profil anlegen / anmelden“ + Profilliste. `/r/<profil>` → eigener Link + Abmelden. Startseite braucht einen Einstieg vom Core (Issue).
 
