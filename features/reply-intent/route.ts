@@ -98,25 +98,47 @@ async function classify({intent, original}: ReplyRequest, key: string, signal: A
     reply: original.text,
     replyLanguage: original.language,
   };
-  const response = await fetch("https://api.deepseek.com/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
-    body: JSON.stringify({
-      model: "deepseek-flash", thinking: { type: "disabled" },
-      response_format: { type: "json_object" }, temperature: 0, max_tokens: 512,
-      messages: [
-        { role: "system", content: prompt },
-        { role: "user", content: JSON.stringify(data) },
-      ],
-    }),
-  });
-  if (!response.ok) return response.status === 429 ? 503 : 502;
-  const choice = (await response.json())?.choices?.[0];
-  if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
-    throw new Error("Incomplete reply");
+  type Msg = { role: "system" | "user" | "assistant"; content: string };
+  const callModel = async (messages: Msg[], temperature = 0) => {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      body: JSON.stringify({
+        model: "deepseek-flash", thinking: { type: "disabled" },
+        response_format: { type: "json_object" }, temperature, max_tokens: 512,
+        messages,
+      }),
+    });
+    if (!response.ok) return response.status === 429 ? 503 : 502;
+    const choice = (await response.json())?.choices?.[0];
+    if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
+      throw new Error("Incomplete reply");
+    }
+    return choice.message.content;
+  };
+
+  const baseMessages: Msg[] = [
+    { role: "system", content: prompt },
+    { role: "user", content: JSON.stringify(data) },
+  ];
+  const first = await callModel(baseMessages, 0);
+  if (typeof first === "number") return first;
+  try {
+    return parseDecision(first, intent);
+  } catch {
+    // One single corrective retry on schema/classification error (never on HTTP/network errors).
+    const retry = await callModel([
+      ...baseMessages,
+      { role: "assistant", content: first },
+      {
+        role: "user",
+        content: "Deine vorherige JSON-Antwort war ungültig. Gib valides JSON mit erlaubtem answer, summary (in targetLanguage), emotion und ggf. optionNumber/counterProposal zurück.",
+      },
+    ], 0.2);
+    if (typeof retry === "number") return retry;
+    return parseDecision(retry, intent);
   }
-  return parseDecision(choice.message.content, intent);
 }
 
 function failed(status: number) {
