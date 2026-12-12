@@ -8,13 +8,13 @@ const LABELS: Record<"de" | "en", Record<Situation, { label: string; icon: strin
     default: { label: "Schreibtisch", icon: "💻" },
     driving: { label: "Auto", icon: "🚗" },
     meeting: { label: "Meeting", icon: "👥" },
-    busy: { label: "Wenig Zeit", icon: "⏱️" },
+    busy: { label: "Sport", icon: "🚴" },
   },
   en: {
     default: { label: "Desk", icon: "💻" },
     driving: { label: "Driving", icon: "🚗" },
     meeting: { label: "Meeting", icon: "👥" },
-    busy: { label: "Short on time", icon: "⏱️" },
+    busy: { label: "Sport", icon: "🚴" },
   },
 };
 
