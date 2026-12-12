@@ -5,9 +5,9 @@ export type Scene = { situation: Situation; label: string; waitForReply: boolean
 
 /** Reihenfolge der Szenen. Fabio (Empfänger) wird beim Wechsel auf `situation` gesetzt. */
 export const SCENES: Scene[] = [
-  { situation: "driving", label: "Auto", waitForReply: false }, // Info – weiter, wenn das Memo fertig ist
+  { situation: "driving", label: "Car", waitForReply: false }, // Info – weiter, wenn das Memo fertig ist
   { situation: "meeting", label: "Meeting", waitForReply: true },
-  { situation: "busy", label: "Sport", waitForReply: true },
+  { situation: "busy", label: "Workout", waitForReply: true },
 ];
 
 /** Was Franz (Deutsch) einfügt und sendet – je Szene ein Text (Index wie SCENES). Fabio bekommt es auf Englisch. */
