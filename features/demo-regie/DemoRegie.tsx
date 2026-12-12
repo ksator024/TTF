@@ -19,7 +19,7 @@ const NEXT_DELAY = 3000;
 // Kürzeres Display für die Projektion: größere Schrift bei gleicher Chat-Breite.
 const PHONE = { w: 390, h: 660 };
 const PHONE_GAP = 48;
-const SMALL = 0.8; // Franz im Verhältnis zu Fabio (per ?franz=0.4 … 1 änderbar)
+const SMALL = 0.95; // Franz im Verhältnis zu Fabio (per ?franz=0.4 … 1 änderbar)
 
 type Ids = { from: string; to: string; voice: string | null; small: number; slide: string };
 
@@ -231,13 +231,13 @@ export function DemoRegie() {
       try {
         const [a, b] = await Promise.all([getProfile(ids.from), getProfile(ids.to)]);
         const missing: Profile[] = [];
-        if (!a) missing.push({ id: ids.from, name: "Franz", language: "en", needs: ["text", "audio"], verbosity: "short", situation: "default", voiceId: ids.voice ?? DEMO_VOICE });
-        if (!b) missing.push({ id: ids.to, name: "Fabio", language: "de", needs: ["text"], verbosity: "short", situation: "default" });
+        if (!a) missing.push({ id: ids.from, name: "Franz", language: "de", needs: ["text", "audio"], verbosity: "short", situation: "default", voiceId: ids.voice ?? DEMO_VOICE });
+        if (!b) missing.push({ id: ids.to, name: "Fabio", language: "en", needs: ["text"], verbosity: "short", situation: "default" });
         if (missing.length) await upsertProfiles(missing);
         // Rollen und Franz' Stimme immer setzen (frühere Stände haben die Profile andersherum angelegt).
         await Promise.all([
-          updateProfile(ids.from, { language: "en", needs: ["text", "audio"], voiceId: ids.voice ?? DEMO_VOICE, situation: "default" }),
-          updateProfile(ids.to, { language: "de", needs: ["text"], situation: "default" }),
+          updateProfile(ids.from, { language: "de", needs: ["text", "audio"], voiceId: ids.voice ?? DEMO_VOICE, situation: "default" }),
+          updateProfile(ids.to, { language: "en", needs: ["text"], situation: "default" }),
         ]);
         const n = await clearChat(ids.from, ids.to);
         if (alive) setStatus(n ? `Alter Chat geleert (${n} Nachrichten)` : "Chat ist leer");
@@ -302,7 +302,7 @@ export function DemoRegie() {
       // Nur zum Proben: Ja-Knopf der neuesten Nachricht selbst tippen.
       const yes = await waitFor(() => {
         const btns = [...(doc()?.querySelectorAll<HTMLButtonElement>("main button") ?? [])].filter(
-          (b) => /^(👍\s*)?Ja\b/.test(b.textContent?.trim() ?? "") && !b.closest("footer") && !b.closest("header"),
+          (b) => /^(👍\s*)?(Ja|Yes)\b/.test(b.textContent?.trim() ?? "") && !b.closest("footer") && !b.closest("header"),
         );
         return btns[btns.length - 1];
       }, 20000);
