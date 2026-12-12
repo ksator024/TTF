@@ -54,3 +54,9 @@ pnpm build
 ```
 
 Die versionierte `.env` ist für öffentliche Werte reserviert. Private API-Keys gehören nur in eine ignorierte Datei wie `.env.local` oder in die Prozessumgebung.
+
+## Intent-Karte (#26)
+
+`IntentCard.tsx` zeigt ein `Intent` mit allen Feldern: Thema, Medium des Originals, Absender, Anzahl Empfänger, Art (Ja/Nein, Auswahl, Info), Kernaussage, Optionen, Kontext als Chips mit Icons, Antwortfrist, Ton mit Intensität und das Original über original-view (#37). Ein Fallback-Intent ist sichtbar als Beispiel markiert. Die Hülle stammt aus `@/design/ui`. Compose kann die Karte für die Vorschau importieren.
+
+`IntentStage.tsx` ist das Panel auf `/stage`. Es zeigt die zuletzt gesendete Absicht live und hebt eine neue kurz hervor. Solange es keine gibt oder die Datenschicht nicht antwortet (nach 4 s), erscheint der Mock-Intent mit dem Hinweis „Demo-Daten“.
