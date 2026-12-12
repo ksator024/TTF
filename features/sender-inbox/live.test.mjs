@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mockSender, mockProfiles } from "../../core/mocks/profiles.ts";
 import { mockIntent, mockIntentChoice, mockIntentInfo } from "../../core/mocks/intents.ts";
-import { summarize } from "./summary.ts";
+import { shouldShowSummary, summarize } from "./summary.ts";
 
 test("one pending row per distinct recipient, before the first reply", () => {
   const intent = { ...mockIntent, recipientIds: [...mockIntent.recipientIds, mockIntent.recipientIds[0]] };
@@ -84,4 +84,25 @@ test("unknown choice optionId stays consistent between votes and pending", () =>
   assert.equal(result.pending, 1);
   assert.match(result.headline, /1\/2 abgestimmt/);
   assert.match(result.headline, /Sonstige \(1\)/);
+});
+
+test("shouldShowSummary shows translated and info replies even for short-verbosity senders", () => {
+  const davidInfo = {
+    id: "r-info-en",
+    intentId: mockIntentInfo.id,
+    fromId: mockIntent.recipientIds[2],
+    answer: "info",
+    summary: "Fragt, ob seit Freitag alles bereitgestellt wurde.",
+    original: { text: "Did you deploy everything since Friday?", medium: "text", language: "en" },
+    createdAt: "2026-12-12T12:53:44Z",
+  };
+  assert.equal(shouldShowSummary(davidInfo, mockSender, false), true);
+  assert.equal(shouldShowSummary(davidInfo, mockSender, true), true);
+
+  const translatedYes = { ...davidInfo, answer: "yes", summary: "Stimmt zu." };
+  assert.equal(shouldShowSummary(translatedYes, mockSender, false), true);
+
+  const germanYes = { ...translatedYes, original: { text: "passt", medium: "text", language: "de" } };
+  assert.equal(shouldShowSummary(germanYes, mockSender, false), false);
+  assert.equal(shouldShowSummary(germanYes, { ...mockSender, verbosity: "long" }, false), true);
 });
