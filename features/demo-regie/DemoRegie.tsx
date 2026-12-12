@@ -7,21 +7,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile } from "@/core/contract";
 import { getProfile, onIntent, onReply, setSituation, updateProfile, upsertProfiles } from "@/core/data";
 import { DEMO_VOICE } from "@/features/messenger/seed";
-import { DEFAULT_SCRIPT, SCENES, type Scene } from "./script";
+import { DEFAULT_SCRIPT, FABIO_LINES, SCENES, SLIDE_SRC, type Scene } from "./script";
 
-const TYPE_MS = 45; // pro Schritt
-const CHARS_PER_STEP = 2;
 const SEND_AFTER = 6500; // Banner bei Fabio erst lesen lassen
+const FAKE_PER_KEY = 3; // Fabio: Zeichen pro Tastendruck
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const ANSWER_DELAY = 3000;
 const NEXT_DELAY = 3000;
 const PHONE = { w: 390, h: 844 };
 const SMALL = 0.8; // Franz im Verhältnis zu Fabio (per ?franz=0.6 … 1 änderbar)
 
-type Ids = { from: string; to: string; voice: string | null; small: number };
+type Ids = { from: string; to: string; voice: string | null; small: number; slide: string };
 
 function params(): Ids {
   const q = new URLSearchParams(window.location.search);
-  return { from: q.get("von") || "m-franz", to: q.get("an") || "m-fabio", voice: q.get("stimme"), small: Math.min(1, Math.max(0.4, Number(q.get("franz")) || SMALL)) };
+  return { from: q.get("von") || "m-franz", to: q.get("an") || "m-fabio", voice: q.get("stimme"), small: Math.min(1, Math.max(0.4, Number(q.get("franz")) || SMALL)), slide: q.get("slide") || SLIDE_SRC };
 }
 
 /** Wert in ein React-kontrolliertes Feld schreiben (nativer Setter + input-Event). */
@@ -73,6 +73,8 @@ export function DemoRegie() {
   const [autoYes, setAutoYes] = useState(false); // nur zum Proben: Fabio antwortet selbst
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slide, setSlide] = useState(false);
+  const [slideOk, setSlideOk] = useState(true);
   const [scale, setScale] = useState(1);
   const main = useRef<HTMLIFrameElement>(null); // Fabio
   const side = useRef<HTMLIFrameElement>(null); // Franz
@@ -103,27 +105,101 @@ export function DemoRegie() {
     return () => window.removeEventListener("resize", fit);
   }, [small]);
 
-  /* ---------- Franz tippt und sendet ---------- */
+  /* ---------- Franz tippt wie ein Mensch und sendet ---------- */
   const franzSends = useCallback(async (i: number) => {
     const text = DEFAULT_SCRIPT[i];
     if (!text) return;
     const my = ++run.current;
-    await sleep(SEND_AFTER);
+    await sleep(SEND_AFTER + rnd(1500, 3500));
     const doc = side.current?.contentDocument;
     const input = doc?.querySelector<HTMLInputElement>('input[placeholder="Nachricht"]');
     if (!input || my !== run.current || !autoRef.current) return;
     setStatus("Franz tippt …");
-    for (let n = CHARS_PER_STEP; n < text.length + CHARS_PER_STEP; n += CHARS_PER_STEP) {
+    const typoAt = Math.floor(rnd(8, Math.min(30, text.length - 1))); // ein Tippfehler, gleich korrigiert
+    const pauseAt = Math.floor(rnd(text.length * 0.4, text.length * 0.7)); // kurz überlegen
+    for (let n = 1; n <= text.length; n++) {
       if (my !== run.current) return;
+      if (n === typoAt) {
+        setInputValue(input, text.slice(0, n - 1) + "q");
+        await sleep(rnd(180, 320));
+        setInputValue(input, text.slice(0, n - 1));
+        await sleep(rnd(120, 220));
+      }
       setInputValue(input, text.slice(0, n));
-      await sleep(TYPE_MS);
+      const c = text[n - 1];
+      let ms = rnd(45, 130);
+      if (c === " ") ms += rnd(20, 90);
+      if (/[.,!?:]/.test(c)) ms += rnd(250, 600);
+      if (n === pauseAt) ms += rnd(700, 1300);
+      await sleep(ms);
     }
-    await sleep(500);
+    await sleep(rnd(600, 1200));
     if (my !== run.current) return;
     const send = await waitFor(() => doc?.querySelector<HTMLButtonElement>('button[aria-label="Senden"]'), 2000);
     send?.click();
     setStatus("Franz hat gesendet");
   }, []);
+
+  /* ---------- Fabio tippt „live“: jeder Tastendruck schreibt den nächsten vorbereiteten Text ---------- */
+  const fabioLine = useRef(0);
+  const fabioTyped = useRef(0);
+  useEffect(() => {
+    const frame = main.current;
+    if (!frame || !ids) return;
+    let win: Window | null = null;
+    const onKey = (e: KeyboardEvent) => {
+      const input = e.target as HTMLInputElement | null;
+      if (!input || input.tagName !== "INPUT" || input.placeholder !== "Nachricht") return;
+      const s = SCENES[sceneRef.current];
+      const text = FABIO_LINES[fabioLine.current];
+      // Ohne vorbereiteten Text tippt die Tastatur ganz normal.
+      if (!text || !s || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (input.value.length < fabioTyped.current) fabioTyped.current = 0; // Feld wurde geleert
+      if (e.key === "Enter") {
+        if (fabioTyped.current < text.length) {
+          e.preventDefault();
+          fabioTyped.current = text.length;
+          setInputValue(input, text);
+          return;
+        }
+        fabioLine.current++; // gesendet → nächste Zeile
+        fabioTyped.current = 0;
+        return;
+      }
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        fabioTyped.current = Math.max(0, fabioTyped.current - FAKE_PER_KEY);
+        setInputValue(input, text.slice(0, fabioTyped.current));
+        return;
+      }
+      if (e.key.length !== 1) return;
+      e.preventDefault();
+      fabioTyped.current = Math.min(text.length, fabioTyped.current + FAKE_PER_KEY);
+      setInputValue(input, text.slice(0, fabioTyped.current));
+    };
+    const attach = () => {
+      win?.removeEventListener("keydown", onKey, true);
+      win = frame.contentWindow;
+      win?.addEventListener("keydown", onKey, true);
+    };
+    attach();
+    frame.addEventListener("load", attach);
+    return () => {
+      frame.removeEventListener("load", attach);
+      win?.removeEventListener("keydown", onKey, true);
+    };
+  }, [ids]);
+
+  /* ---------- Schluss-Slide auf Knopfdruck (auch Presenter: PageDown/PageUp, B) ---------- */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "PageDown" && sceneRef.current >= SCENES.length - 1) setSlide(true);
+      else if (e.key === "PageUp" || e.key === "Escape") setSlide(false);
+    };
+    const wins = [window, main.current?.contentWindow, side.current?.contentWindow].filter((w): w is Window => !!w);
+    wins.forEach((w) => w.addEventListener("keydown", onKey));
+    return () => wins.forEach((w) => w.removeEventListener("keydown", onKey));
+  }, [ids, scene]);
 
   /* ---------- Szene setzen ---------- */
   const goto = useCallback(
@@ -280,12 +356,22 @@ export function DemoRegie() {
                 }
               >
                 <span className={"flex h-9 w-9 items-center justify-center rounded-full text-[16px] " + (i === scene ? "bg-brand-dot text-brand-green" : "bg-surface")}>
-                  {i < SCENES.length - 1 ? i + 1 : "J"}
+                  {i + 1}
                 </span>
                 {s.label}
               </button>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => setSlide((v) => !v)}
+              aria-pressed={slide}
+              className={"flex h-12 items-center gap-2.5 rounded-full px-5 text-[19px] font-semibold " + (slide ? "bg-brand-green text-white" : "bg-surface-2 text-muted")}
+            >
+              {slide ? "Slide aus" : "▶ Slide"}
+            </button>
+          </li>
         </ol>
         <span className="ml-auto flex items-center gap-2 text-[14px]">
           {scene < 0 ? (
@@ -327,6 +413,27 @@ export function DemoRegie() {
           </section>
         ))}
       </div>
+
+      {slide && (
+        <button
+          type="button"
+          onClick={() => setSlide(false)}
+          aria-label="Slide schließen"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-green"
+        >
+          {slideOk ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={ids.slide} alt="Schluss-Slide" onError={() => setSlideOk(false)} className="h-full w-full object-contain" />
+          ) : (
+            <span className="text-center text-white">
+              <span className="block font-brand text-[88px] font-bold leading-none tracking-[-.02em]">
+                meant<span className="text-brand-dot">.</span>
+              </span>
+              <span className="mt-6 block text-[34px] text-brand-dot">1 Absender · 3 Situationen · 3 Medien · 0 Einstellungen</span>
+            </span>
+          )}
+        </button>
+      )}
 
       {status && (
         <p aria-live="polite" className="pointer-events-none fixed bottom-3 right-4 rounded-full bg-surface-2 px-3 py-1 text-[12px] text-muted">
