@@ -34,7 +34,7 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
         <h1>
           <Wordmark className="text-5xl" />
         </h1>
-        <p className="text-muted">Nachrichten, die so ankommen, wie du sie gerade brauchst.</p>
+        <p className="text-muted">Messages that arrive the way you need them right now.</p>
       </header>
 
       <section className="rounded-3xl border-2 border-accent bg-surface p-6 shadow-card">
@@ -42,7 +42,7 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
       </section>
 
       <details className="group rounded-3xl border border-line bg-surface p-6">
-        <summary className="cursor-pointer text-lg font-semibold">Eigenes Profil anlegen oder anmelden</summary>
+        <summary className="cursor-pointer text-lg font-semibold">Create your own profile or sign in</summary>
         <div className="mt-5 flex flex-col gap-5">
         {panels.map(({ id, HomePanel }) =>
           HomePanel ? (
@@ -61,7 +61,7 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
 
       {team.length > 0 && (
         <nav aria-label="Testprofile" className="flex flex-col items-center gap-3 text-sm text-muted">
-          <span>Testprofile fürs Team</span>
+          <span>Team test profiles</span>
           <div className="flex flex-wrap justify-center gap-2">
             {team.map((p) => (
               <Link key={p.id} href={`/app?als=${encodeURIComponent(p.id)}`} className="rounded-full border border-line px-4 py-2 text-ink">

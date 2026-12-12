@@ -11,8 +11,8 @@ const ME_KEY = "meant.me";
 
 const RECEIVE: { id: Need; label: string }[] = [
   { id: "text", label: "Text" },
-  { id: "audio", label: "Sprache" },
-  { id: "visual", label: "Karte" },
+  { id: "audio", label: "Voice" },
+  { id: "visual", label: "Card" },
 ];
 
 const slug = (s: string) =>
@@ -28,7 +28,7 @@ export function JuryStart() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [receive, setReceive] = useState<Need>("text");
-  const [lang, setLang] = useState<Lang>("de");
+  const [lang, setLang] = useState<Lang>("en");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [known, setKnown] = useState<Profile | null>(null);
@@ -56,7 +56,7 @@ export function JuryStart() {
       open(id);
     } catch (e) {
       console.warn("[jury] Profil nicht gespeichert", e);
-      setError("Das hat nicht geklappt. Bitte nochmal versuchen.");
+      setError("That did not work. Please try again.");
       setBusy(false);
     }
   }
@@ -70,35 +70,35 @@ export function JuryStart() {
       }}
     >
       <div className="flex flex-col gap-1">
-        <h2 className="text-2xl font-semibold">Schnellstart für die Jury</h2>
-        <p className="text-muted">Name eingeben und direkt im gemeinsamen Jury-Chat schreiben.</p>
+        <h2 className="text-2xl font-semibold">Quick start</h2>
+        <p className="text-muted">Enter your name and start chatting right away.</p>
       </div>
       {known && (
         <button type="button" onClick={() => open(known.id)} className="self-start rounded-full border border-line px-4 py-2 text-[15px]">
-          Weiter als {known.name}
+          Continue as {known.name}
         </button>
       )}
       <label className="flex flex-col gap-1">
-        <span className="text-sm text-muted">Dein Name</span>
+        <span className="text-sm text-muted">Your name</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="z. B. Anna"
+          placeholder="e.g. Anna"
           maxLength={40}
           autoComplete="given-name"
           className="rounded-xl border border-line bg-bg px-4 py-3 text-[16px]"
         />
       </label>
-      <Segmented label="Sprache" options={LANG} value={lang} onPick={setLang} />
-      <Segmented label="Empfangen" options={RECEIVE} value={receive} onPick={setReceive} />
+      <Segmented label="Language" options={LANG} value={lang} onPick={setLang} />
+      <Segmented label="Receive as" options={RECEIVE} value={receive} onPick={setReceive} />
       <button
         type="submit"
         disabled={!name.trim() || busy}
         className="h-14 rounded-full bg-accent text-lg font-semibold text-on-accent disabled:opacity-40"
       >
-        {busy ? "Einen Moment …" : "Zum Jury-Chat"}
+        {busy ? "One moment …" : "Start"}
       </button>
-      <p className="text-[13px] text-muted">Modus: Normal. Wie Nachrichten ankommen, lässt sich im Chat jederzeit ändern. Senden per Textfeld oder Mikrofon.</p>
+      <p className="text-[13px] text-muted">You can change how messages arrive at any time in the app.</p>
       {error && <p role="alert" className="text-urgent">{error}</p>}
     </form>
   );
