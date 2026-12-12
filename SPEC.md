@@ -4,7 +4,7 @@
 
 ## Ziel
 
-**Intent** überträgt nicht die Nachricht, sondern die **Absicht**: Der Absender spricht oder tippt frei, ein LLM macht daraus ein strukturiertes Intent-Objekt, und jeder Empfänger bekommt daraus eine eigene Nachricht – passend zu Sprache, Bedürfnis (z. B. gehörlos) und aktueller Situation. Antworten laufen genauso als Absicht zurück; Original und Emotion gehen dabei nie verloren.
+**Meant** überträgt nicht die Nachricht, sondern die **Absicht**: Der Absender spricht oder tippt frei, ein LLM macht daraus ein strukturiertes Intent-Objekt, und jeder Empfänger bekommt daraus eine eigene Nachricht – passend zu Sprache, Bedürfnis (z. B. gehörlos) und aktueller Situation. Antworten laufen genauso als Absicht zurück; Original und Emotion gehen dabei nie verloren.
 
 Zielgruppe: mehrsprachige Teams; Pitch-Argument Barrierefreiheit. Kern: **Medien-Unabhängigkeit** – jedes Medium (Sprache, Text, Geste, später Gebärde, Neuralink …) ist nur ein Adapter vor bzw. nach der Absicht.
 

@@ -3,8 +3,8 @@ import "./globals.css";
 import { fontVariables } from "@/design/fonts";
 
 export const metadata: Metadata = {
-  title: "Intent",
-  description: "Überträgt die Absicht, nicht die Nachricht.",
+  title: "Meant",
+  description: "Say what you mean. It arrives how they need it.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

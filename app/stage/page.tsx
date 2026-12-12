@@ -19,7 +19,7 @@ async function Stage({ searchParams }: PageProps<"/stage">) {
 
   return (
     <main className="flex min-h-screen flex-1 flex-col gap-6 p-8">
-      <h1 className="text-3xl font-semibold tracking-tight">Intent · Bühne</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Meant · Bühne</h1>
       {panels.length === 0 ? (
         <div className="flex flex-1 items-center justify-center rounded-2xl border-2 border-dashed border-current/20 opacity-60">
           Bühne ist leer
