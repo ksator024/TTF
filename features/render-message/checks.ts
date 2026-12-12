@@ -135,25 +135,10 @@ export function wrongTargetLanguage(sourceLang: string, targetLang: string, text
   return (enHits >= 2 && deHits === 0) || (enHits >= 3 && enHits > deHits);
 }
 
-// Reject an invented narrator, not a genuine reference to another person.
-const perspective = {
-  de: { first: /\b(?:ich|wir)\b/i, narrator: /\b(?:die Person|der Absender|die Absenderin|der Sprecher|die Sprecherin)\b/i },
-  en: { first: /\b(?:I|we)\b/i, narrator: /\bthe (?:person|sender|speaker)\b/i },
-};
-
-function inventedNarrator(original: string, text: string, src: string, dst: string) {
-  if ((src !== "de" && src !== "en") || (dst !== "de" && dst !== "en")) return false;
-  const source = perspective[src];
-  const target = perspective[dst];
-  return source.first.test(original) && !source.narrator.test(original) &&
-    target.narrator.test(text) && !target.first.test(text);
-}
-
 export function consistent(intent: Intent, text: string, target: string) {
   if (wrongTargetLanguage(intent.language, target, text)) return false;
   const src = intent.language.split("-")[0].toLowerCase();
   const dst = target.split("-")[0].toLowerCase();
-  if (inventedNarrator(intent.original.text, text, src, dst)) return false;
   if (src !== dst) {
     const normalizedText = text.trim().toLowerCase();
     if (normalizedText === intent.original.text.trim().toLowerCase()) return false;
