@@ -12,6 +12,7 @@
 export type VoiceRequest = {
   text: string;
   voiceId?: string;
+  senderName?: string;
   emotion?: string;
   language?: string;
 };
@@ -106,7 +107,8 @@ export class VoicePlayer {
     } catch (err) {
       const name = (err as Error).name;
       if (name === "NotAllowedError") {
-        // Nicht freigeschaltet: Browser-TTS wäre ebenfalls blockiert.
+        // Nicht (mehr) freigeschaltet: Browser-TTS wäre ebenfalls blockiert → Knopf wieder zeigen.
+        this.isUnlocked = false;
         return { via: "none", reason: "locked" };
       }
       reason = name || "network-error";

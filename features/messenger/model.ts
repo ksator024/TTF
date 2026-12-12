@@ -71,15 +71,54 @@ export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> 
   busy: { label: "Wenig Zeit", hint: "Nur das Wichtigste, kurz" },
 };
 
-/** Antwort als kurzer Chat-Text, z. B. „Ja“ oder „Schlägt Freitag vor“. */
-export function replyText(r: ReplyIntent, intent?: Intent): string {
+const baseLang = (l?: string) => (l ?? "").split("-")[0].toLowerCase();
+
+const YES_NO: Record<string, [string, string]> = {
+  de: ["Ja", "Nein"],
+  en: ["Yes", "No"],
+  ja: ["はい", "いいえ"],
+  fr: ["Oui", "Non"],
+  es: ["Sí", "No"],
+  it: ["Sì", "No"],
+  pt: ["Sim", "Não"],
+  nl: ["Ja", "Nee"],
+  pl: ["Tak", "Nie"],
+  tr: ["Evet", "Hayır"],
+  ru: ["Да", "Нет"],
+  uk: ["Так", "Ні"],
+  ar: ["نعم", "لا"],
+  zh: ["是", "否"],
+  ko: ["네", "아니요"],
+};
+
+/** Antwort als kurzer Chat-Text in der Sprache des aktuellen Betrachters (z. B. „Ja“ / „はい“ / „Yes“). */
+export function replyText(r: ReplyIntent, intent?: Intent, viewerLanguage?: string): string {
+  const viewer = baseLang(viewerLanguage ?? intent?.language) || "de";
+  const origLang = baseLang(r.original?.language);
+  const intentLang = baseLang(intent?.language);
+  const origText = r.original?.text?.trim();
+  const summary = r.summary?.trim();
+
   if (r.answer === "choice") {
+    if (origText && origLang && origLang === viewer && intentLang && viewer !== intentLang) return origText;
     const label = intent?.options?.find((o) => o.id === r.optionId)?.label;
     if (label) return label;
   }
-  if (r.answer === "counter" && r.counterProposal) return `Lieber ${r.counterProposal}?`;
-  if (r.original?.text?.trim()) return r.original.text.trim();
-  if (r.answer === "yes") return "Ja";
-  if (r.answer === "no") return "Nein";
-  return r.summary ?? "Antwort";
+  if (r.answer === "counter" && r.counterProposal?.trim()) {
+    if (origText && origLang && origLang === viewer && intentLang && viewer !== intentLang) return origText;
+    return viewer === "de" ? `Lieber ${r.counterProposal.trim()}?` : r.counterProposal.trim();
+  }
+  if (r.answer === "yes" || r.answer === "no") {
+    const [yes, no] = YES_NO[viewer] ?? YES_NO.de;
+    if (r.original?.medium === "button" || r.original?.medium === "gesture" || !summary) {
+      return r.answer === "yes" ? yes : no;
+    }
+    if (origText && origLang && origLang === viewer && intentLang && viewer !== intentLang) return origText;
+    if (!intentLang || viewer === intentLang) return summary;
+    return r.answer === "yes" ? yes : no;
+  }
+  if (origText && origLang && origLang === viewer && intentLang && viewer !== intentLang) return origText;
+  if (summary) return summary;
+  if (origText) return origText;
+  return viewer === "en" ? "Reply" : viewer === "ja" ? "返信" : "Antwort";
 }

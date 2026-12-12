@@ -2,8 +2,9 @@
 // messenger · Blasen: eingehend (je nach Darstellung Zeile+Antworten, Sprachnachricht, Entscheidungskarte, Text),
 // ausgehend (mit Nachricht-Info „So kam es an“), Antworten.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Intent, Profile, RenderAction, ReplyIntent } from "@/core/contract";
+import type { InputResult, Intent, Profile, RenderAction, ReplyIntent } from "@/core/contract";
 import { cx } from "@/design/ui";
+import { GestureReply } from "@/features/input-gesture/GestureReply";
 import { toVoiceRequest } from "@/features/output-voice/speech";
 import { MIcon } from "./icons";
 import { firstName, initials, replyText, time } from "./model";
@@ -171,7 +172,25 @@ function bars(seed: string, n = 26) {
   });
 }
 
-function VoiceBubble({ intent, rendering, sender, hint }: { intent: Intent; rendering: Shown; sender?: Profile; hint: string | null }) {
+function VoiceBubble({
+  intent,
+  rendering,
+  sender,
+  hint,
+  mine,
+  onPick,
+  failed,
+  viewerLanguage,
+}: {
+  intent: Intent;
+  rendering: Shown;
+  sender?: Profile;
+  hint: string | null;
+  mine?: ReplyIntent;
+  onPick?: (a: RenderAction) => void;
+  failed?: React.ReactNode;
+  viewerLanguage?: string;
+}) {
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
   const [showText, setShowText] = useState(false);
   const heights = useMemo(() => bars(intent.id), [intent.id]);
@@ -230,6 +249,16 @@ function VoiceBubble({ intent, rendering, sender, hint }: { intent: Intent; rend
         <span className="text-[11px] text-muted">0:{String(seconds).padStart(2, "0")}</span>
       </span>
       {showText && <p lang={rendering.language} className="mt-2 text-[15px] leading-[21px]">{rendering.text}</p>}
+      {(mine || (rendering.actions.length > 0 && onPick)) && (
+        <span className="mt-2 block">
+          {mine ? (
+            <Answered text={replyText(mine, intent, viewerLanguage)} />
+          ) : onPick ? (
+            <Actions compact actions={rendering.actions} onPick={onPick} />
+          ) : null}
+        </span>
+      )}
+      {failed}
       <span className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted">
         <button type="button" onClick={() => setShowText((v) => !v)} className="underline-offset-2 hover:underline" aria-expanded={showText}>
           {showText ? "Text ausblenden" : "Als Text"}
@@ -267,6 +296,26 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
     answer(intent, a).catch(() => setError(true));
   };
 
+  // Geste (#158): 👍/👎 → passender Button der Karte, ✋ → „Später“ als Rückfrage (info). Wie ein Button-Klick.
+  const gesture = async (input: InputResult): Promise<boolean> => {
+    const en = /^en\b/i.test(me.language);
+    const action: RenderAction | undefined =
+      input.answer === "info"
+        ? { id: "a-gesture-later", label: en ? "✋ Later" : "✋ Später", answer: "info" }
+        : state?.status === "ready"
+          ? state.rendering.actions.find((a) => a.answer === input.answer)
+          : undefined;
+    if (!action) return false;
+    setError(false);
+    try {
+      await answer(intent, action);
+      return true;
+    } catch {
+      setError(true);
+      return false;
+    }
+  };
+
   const name = showName ? <span className="mb-1 ml-3 block text-[12px] font-semibold text-accent">{firstName(sender?.name)}</span> : null;
 
   if (!state || state.status === "loading") {
@@ -300,7 +349,16 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
     return (
       <div className="max-w-[min(86%,560px)] self-start">
         {name}
-        <VoiceBubble intent={intent} rendering={rendering} sender={sender} hint={hint} />
+        <VoiceBubble
+          intent={intent}
+          rendering={rendering}
+          sender={sender}
+          hint={hint}
+          mine={mine}
+          onPick={pick}
+          failed={failed}
+          viewerLanguage={me.language}
+        />
       </div>
     );
   }
@@ -316,10 +374,13 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
             {sub && <span className="text-[13px] text-muted">{sub}</span>}
           </span>
           {mine ? (
-            <Answered text={replyText(mine, intent)} />
+            <Answered text={replyText(mine, intent, me.language)} />
           ) : rendering.actions.length ? (
             <Actions actions={rendering.actions} onPick={pick} />
           ) : null}
+          {!mine && rendering.actions.some((a) => a.answer === "yes") && (
+            <GestureReply language={me.language} onAnswer={gesture} showButtons={false} />
+          )}
           {failed}
           <span className="-mt-1 flex items-center justify-end gap-1 text-[11px] text-muted">
             <button type="button" onClick={() => setShowOriginal((v) => !v)} aria-expanded={showOriginal} className="hover:underline">
@@ -352,9 +413,13 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
           {hint ? `${hint} · ` : ""}
           {time(intent.createdAt)}
         </Meta>
-        {isLine && (rendering.actions.length > 0 || mine) && (
+        {(rendering.actions.length > 0 || mine) && (
           <span className="mt-2 block clear-both pt-0.5">
-            {mine ? <Answered text={replyText(mine, intent)} /> : <Actions compact actions={rendering.actions} onPick={pick} />}
+            {mine ? (
+              <Answered text={replyText(mine, intent, me.language)} />
+            ) : (
+              <Actions compact={isLine} actions={rendering.actions} onPick={pick} />
+            )}
           </span>
         )}
         {failed}
@@ -389,7 +454,7 @@ function Delivery({ intent, profile, api }: { intent: Intent; profile: Profile; 
         <span className="flex items-baseline gap-2">
           <span className="flex-1 truncate text-[14px] font-semibold">{firstName(profile.name)}</span>
           <span className={cx("text-[12px]", reply ? "font-semibold text-accent" : "text-muted")}>
-            {reply ? replyText(reply, intent) : "offen"}
+            {reply ? replyText(reply, intent, api.me?.language) : "offen"}
           </span>
         </span>
         {!state || state.status === "loading" ? (
@@ -462,7 +527,21 @@ export function PendingBubble({ p, onRetry }: { p: Pending; onRetry: () => void 
   );
 }
 
-export function ReplyBubble({ reply, intent, mine, name, showName }: { reply: ReplyIntent; intent?: Intent; mine: boolean; name?: string; showName: boolean }) {
+export function ReplyBubble({
+  reply,
+  intent,
+  mine,
+  name,
+  showName,
+  viewerLanguage,
+}: {
+  reply: ReplyIntent;
+  intent?: Intent;
+  mine: boolean;
+  name?: string;
+  showName: boolean;
+  viewerLanguage?: string;
+}) {
   const quote = intent?.topic || intent?.summary;
   return (
     <div className={cx("flex max-w-[80%] flex-col", mine ? "items-end self-end" : "items-start self-start")}>
@@ -473,7 +552,7 @@ export function ReplyBubble({ reply, intent, mine, name, showName }: { reply: Re
             {quote}
           </span>
         )}
-        <span>{replyText(reply, intent)}</span>
+        <span>{replyText(reply, intent, viewerLanguage)}</span>
         <Meta onAccent={mine}>{reply.id.startsWith("tmp-") ? "wird gesendet" : time(reply.createdAt)}</Meta>
       </div>
     </div>

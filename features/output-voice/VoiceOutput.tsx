@@ -1,69 +1,70 @@
 "use client";
-// output-voice · Komponente: zeigt einmal „🔊 Ton aktivieren“ und spielt danach jedes neue
-// Rendering automatisch ab (iPhone eingeschlossen).
-import { useEffect, useRef, useState } from "react";
+// output-voice · Komponente: zeigt einmal „🔊 Ton aktivieren“ und spielt danach jede neue
+// Nachricht automatisch ab (iPhone eingeschlossen).
+// Alle VoiceOutput-Instanzen einer Seite teilen sich einen Player (#132): einmal freischalten
+// reicht, Nachrichten laufen nacheinander, und jede wird höchstens einmal automatisch vorgelesen.
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Profile, Rendering } from "@/core/contract";
-import { VoicePlayer, type PlayResult } from "./client/player";
+import type { PlayResult } from "./client/player";
+import { claimPlayback, notifyUnlock, releasePlayback, sharedPlayer, subscribeUnlock } from "./client/shared";
 import { toVoiceRequest } from "./speech";
 
 type Props = {
-  /** Neuestes Rendering mit medium "speech" für dieses Profil. */
+  /** Rendering mit medium "speech" für dieses Profil. */
   rendering: Rendering | null;
-  /** Absender des Intents – liefert die Voice-ID. */
-  sender?: Pick<Profile, "voiceId">;
+  /** Absender des Intents – liefert Voice-ID und optional den Namen für männlich/weiblich-Fallback. */
+  sender?: Pick<Profile, "voiceId"> & Partial<Pick<Profile, "name">>;
   endpoint?: string;
 };
 
 export function VoiceOutput({ rendering, sender, endpoint }: Props) {
-  const playerRef = useRef<VoicePlayer | null>(null);
-  const startedKey = useRef<string | null>(null);
-  const [unlocked, setUnlocked] = useState(false);
-  const [playedKey, setPlayedKey] = useState<string | null>(null);
+  const player = sharedPlayer(endpoint);
+  const unlocked = useSyncExternalStore(
+    subscribeUnlock,
+    () => player.unlocked,
+    () => false,
+  );
   const [last, setLast] = useState<PlayResult | null>(null);
+  const senderRef = useRef(sender);
+  useEffect(() => {
+    senderRef.current = sender;
+  }, [sender]);
 
   const key = rendering ? `${rendering.intentId}:${rendering.profileId}` : null;
-  const getPlayer = () => (playerRef.current ??= new VoicePlayer(endpoint));
 
   const play = (r: Rendering, k: string) => {
-    startedKey.current = k;
-    getPlayer()
-      .speak(toVoiceRequest(r, sender))
-      .then((res) => {
-        setLast(res);
-        if (res.reason === "locked") {
-          startedKey.current = null; // nach erneutem „Ton aktivieren“ nachholen
-          setUnlocked(false);
-        } else {
-          setPlayedKey(k);
-        }
-      });
+    if (!claimPlayback(k)) return;
+    player.speak(toVoiceRequest(r, senderRef.current)).then((res) => {
+      setLast(res);
+      if (res.reason === "locked") {
+        releasePlayback(k); // nach erneutem „Ton aktivieren“ nachholen
+        notifyUnlock();
+      }
+    });
   };
 
+  // Neue Karte, während der Ton schon an ist (neue Nachricht nach Live-Refresh) → einmal vorlesen.
+  // Karten, die schon vor dem Freischalten da waren, lesen nicht von selbst vor.
   useEffect(() => {
-    if (!rendering || !key || key === startedKey.current) return;
-    if (getPlayer().unlocked) play(rendering, key);
+    if (rendering && key && player.unlocked) play(rendering, key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rendering, key]);
+  }, [key]);
 
   const activate = () => {
     // unlock() synchron im Tipp-Handler aufrufen – kein await davor (iOS).
-    getPlayer()
-      .unlock()
-      .then(
-        () => {
-          setUnlocked(true);
-          if (rendering && key && key !== startedKey.current) play(rendering, key);
-        },
-        () => setUnlocked(false),
-      );
+    player.unlock().then(
+      () => {
+        notifyUnlock();
+        if (rendering && key) play(rendering, key);
+      },
+      () => notifyUnlock(),
+    );
   };
-
-  const waiting = key !== null && key !== playedKey;
 
   if (!unlocked) {
     return (
       <button type="button" onClick={activate} className="rounded-lg bg-blue-600 px-4 py-3 text-white">
-        🔊 Ton aktivieren{waiting ? " – neue Nachricht wartet" : ""}
+        🔊 Ton aktivieren
       </button>
     );
   }

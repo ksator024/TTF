@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleVoiceRequest, synthesize } from "./tts.ts";
+import { detectVoiceGender, handleVoiceRequest, synthesize } from "./tts.ts";
 
 test("rejects wrong method, missing key and empty text cleanly", async () => {
   const prevKey = process.env.ELEVENLABS_API_KEY;
@@ -70,5 +70,125 @@ test("404 on unknown profile voiceId falls back to Sarah (EXAVITQu4vr4xnSDxMaL) 
     globalThis.fetch = origFetch;
     process.env.ELEVENLABS_API_KEY = prevKey;
     process.env.ELEVENLABS_DEFAULT_VOICE_ID = prevDefault;
+  }
+});
+
+test("uses natural v3 stability, falls back through eleven_multilingual_v2 to eleven_flash_v2_5, and respects ELEVENLABS_MODEL_ID", async () => {
+  const prevKey = process.env.ELEVENLABS_API_KEY;
+  const prevDefault = process.env.ELEVENLABS_DEFAULT_VOICE_ID;
+  const prevModel = process.env.ELEVENLABS_MODEL_ID;
+  const origFetch = globalThis.fetch;
+  try {
+    process.env.ELEVENLABS_API_KEY = "test-key";
+    delete process.env.ELEVENLABS_DEFAULT_VOICE_ID;
+    delete process.env.ELEVENLABS_MODEL_ID;
+
+    // 1) v3 fails with 500 -> falls back to eleven_multilingual_v2 (with speaker boost, no [happy] tag)
+    const calls1 = [];
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      calls1.push(body);
+      if (body.model_id === "eleven_v3") return new Response("upstream error", { status: 500 });
+      return new Response(new Uint8Array([9, 8, 7]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+    };
+    const r1 = await synthesize({ text: "Super, bis morgen!", emotion: "fröhlich" });
+    assert.equal(r1.ok, true);
+    if (r1.ok) assert.equal(r1.model, "eleven_multilingual_v2");
+    assert.equal(calls1.length, 2);
+    assert.equal(calls1[0].model_id, "eleven_v3");
+    assert.equal(calls1[0].voice_settings.stability, 0.5);
+    assert.equal(calls1[0].voice_settings.similarity_boost, 0.8);
+    assert.equal(calls1[1].model_id, "eleven_multilingual_v2");
+    assert.equal(calls1[1].text, "Super, bis morgen!");
+    assert.equal(calls1[1].voice_settings.use_speaker_boost, true);
+
+    // 2) v3 + multilingual_v2 fail with 500 -> falls back to eleven_flash_v2_5
+    const calls2 = [];
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      calls2.push(body);
+      if (body.model_id !== "eleven_flash_v2_5") return new Response("upstream error", { status: 500 });
+      return new Response(new Uint8Array([4, 5, 6]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+    };
+    const r2 = await synthesize({ text: "Dritte Stufe testen", emotion: "begeistert" });
+    assert.equal(r2.ok, true);
+    if (r2.ok) assert.equal(r2.model, "eleven_flash_v2_5");
+    assert.deepEqual(calls2.map((c) => c.model_id), ["eleven_v3", "eleven_multilingual_v2", "eleven_flash_v2_5"]);
+
+    // 3) ELEVENLABS_MODEL_ID override prioritizes eleven_multilingual_v2 first
+    process.env.ELEVENLABS_MODEL_ID = "eleven_multilingual_v2";
+    const calls3 = [];
+    globalThis.fetch = async (_url, init) => {
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      calls3.push(body);
+      return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+    };
+    const r3 = await synthesize({ text: "Direkt mit Multilingual v2", emotion: "fröhlich" });
+    assert.equal(r3.ok, true);
+    if (r3.ok) assert.equal(r3.model, "eleven_multilingual_v2");
+    assert.equal(calls3.length, 1);
+    assert.equal(calls3[0].model_id, "eleven_multilingual_v2");
+    assert.equal(calls3[0].text, "Direkt mit Multilingual v2");
+  } finally {
+    globalThis.fetch = origFetch;
+    process.env.ELEVENLABS_API_KEY = prevKey;
+    process.env.ELEVENLABS_DEFAULT_VOICE_ID = prevDefault;
+    process.env.ELEVENLABS_MODEL_ID = prevModel;
+  }
+});
+
+test("selects male voice (George) for male speakers and female voice (Sarah) for female speakers", async () => {
+  for (const name of ["Tom Weber", "Markus Huber", "Ben", "David", "Fabio", "Matteo", "Kenji Tanaka"]) {
+    assert.equal(detectVoiceGender(name), "male", `expected male for ${name}`);
+  }
+  for (const name of ["Anna", "Lisa Berger", "Carla", "Aiko Tanaka", undefined, ""]) {
+    assert.equal(detectVoiceGender(name), "female", `expected female for ${String(name)}`);
+  }
+
+  const prevKey = process.env.ELEVENLABS_API_KEY;
+  const prevDefault = process.env.ELEVENLABS_DEFAULT_VOICE_ID;
+  const prevMale = process.env.ELEVENLABS_MALE_VOICE_ID;
+  const prevModel = process.env.ELEVENLABS_MODEL_ID;
+  const origFetch = globalThis.fetch;
+  try {
+    process.env.ELEVENLABS_API_KEY = "test-key";
+    delete process.env.ELEVENLABS_DEFAULT_VOICE_ID;
+    delete process.env.ELEVENLABS_MALE_VOICE_ID;
+    delete process.env.ELEVENLABS_MODEL_ID;
+
+    const urls = [];
+    globalThis.fetch = async (url) => {
+      const u = String(url);
+      urls.push(u);
+      if (u.includes("CustomBenVoice12345")) return new Response("voice_not_found", { status: 404 });
+      return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+    };
+
+    // 1) Male speaker without voiceId -> George
+    const rTom = await synthesize({ text: "Hallo Aiko", senderName: "Tom Weber" });
+    assert.equal(rTom.ok, true);
+    assert.match(urls[0], /JBFqnCBsd6RMkjVDRZzb/);
+
+    // 2) Male speaker with generic female fallback voiceId (from messenger/voice.ts) -> George
+    const rMarkus = await synthesize({ text: "Bin gleich da", senderName: "Markus Huber", voiceId: "EXAVITQu4vr4xnSDxMaL" });
+    assert.equal(rMarkus.ok, true);
+    assert.match(urls[1], /JBFqnCBsd6RMkjVDRZzb/);
+
+    // 3) Male speaker with custom cloned voiceId -> tries custom first, falls back on 404 to George
+    const rBen = await synthesize({ text: "Treffpunkt Raum 2", senderName: "Ben", voiceId: "CustomBenVoice12345" });
+    assert.equal(rBen.ok, true);
+    assert.match(urls[2], /CustomBenVoice12345/);
+    assert.match(urls[3], /JBFqnCBsd6RMkjVDRZzb/);
+
+    // 4) Female speaker without voiceId -> Sarah
+    const rAiko = await synthesize({ text: "はい、わかりました", senderName: "Aiko Tanaka" });
+    assert.equal(rAiko.ok, true);
+    assert.match(urls[4], /EXAVITQu4vr4xnSDxMaL/);
+  } finally {
+    globalThis.fetch = origFetch;
+    process.env.ELEVENLABS_API_KEY = prevKey;
+    process.env.ELEVENLABS_DEFAULT_VOICE_ID = prevDefault;
+    process.env.ELEVENLABS_MALE_VOICE_ID = prevMale;
+    process.env.ELEVENLABS_MODEL_ID = prevModel;
   }
 });

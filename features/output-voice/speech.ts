@@ -24,12 +24,16 @@ export function fallbackRendering(intent: Intent, profileId: string): Rendering 
 }
 
 /** Rendering + Absender-Profil → Anfrage an /api/output-voice. Voice-ID kommt vom ABSENDER. */
-export function toVoiceRequest(rendering: Rendering, sender?: Pick<Profile, "voiceId">): VoiceRequest {
+export function toVoiceRequest(
+  rendering: Rendering,
+  sender?: Pick<Profile, "voiceId"> & Partial<Pick<Profile, "name">>,
+): VoiceRequest {
   return {
     text: rendering.text,
     language: rendering.language,
     // Sehr schwache Emotion → neutral vorlesen statt überzeichnen.
     emotion: rendering.tone.intensity < 0.2 ? "neutral" : rendering.tone.label,
     voiceId: sender?.voiceId,
+    ...(sender?.name?.trim() ? { senderName: sender.name.trim() } : {}),
   };
 }

@@ -47,6 +47,15 @@ test("date, number and selection validation",()=>{
   assert.ok(sameNumbers("drei Tage","3 days"));
   assert.ok(sameNumbers("-5°C","−5 °C"));
   assert.ok(!sameNumbers("-5°C","5 °C"));
+  // Japanese/CJK scripts have no spaces between words and numbers (e.g. 木曜日の10:00, 10時00分, 会議室2).
+  assert.ok(sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10:00に会議室2でプロジェクトミーティングは大丈夫ですか？"));
+  assert.ok(sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10時00分で大丈夫ですか。場所は会議室2です。"));
+  assert.ok(sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10時に会議室2で大丈夫ですか？"));
+  assert.ok(sameNumbers("15:00", "15h00"));
+  assert.ok(sameNumbers("89,50 Euro, 15% Rabatt, -3 Grad", "ホテルは89.50ユーロ、15%割引、気温-3℃です。"));
+  assert.ok(!sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10:30に会議室2で大丈夫ですか？"));
+  assert.ok(!sameNumbers("10:00", "10時間かかります"));
+  assert.ok(consistent(mockIntent, "木曜日の10時00分で大丈夫ですか。場所は会議室2です。", "ja"));
   assert.ok(consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is cancelled.", "en"));
   assert.ok(!consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is on.", "en"));
   const multiIntent = {
@@ -84,4 +93,78 @@ test("large local data:audio URL is not rejected as 413", async () => {
   // Missing profile triggers 400 only AFTER passing the 413 size check (no env mutation, no LLM call).
   const response = await send(JSON.stringify({ intent, profile: null }));
   assert.equal(response.status, 400);
+});
+
+test("live: Japanese button-mode info W-question has no actions and no はい/いいえ suffix", async () => {
+  if (!process.env.DEEPSEEK_API_KEY?.trim()) return;
+  const intent = {
+    ...mockIntent,
+    id: "i-w-question-ja",
+    kind: "info",
+    topic: "Kündigungspapiere",
+    summary: "Warum liegen die Kündigungspapiere noch nicht auf meinem Tisch?",
+    language: "de",
+    context: [],
+    deadline: undefined,
+  };
+  const profile = { ...mockProfileEnglish, id: "p-ja-busy", name: "Aiko", language: "ja", situation: "busy" };
+  const response = await send(JSON.stringify({ intent, profile, situation: "busy" }));
+  assert.equal(response.status, 200);
+  const rendering = await response.json();
+  assert.notEqual(rendering.isFallback, true);
+  assert.equal(rendering.medium, "button");
+  assert.deepEqual(rendering.actions, []);
+  assert.match(rendering.text, /[\u3040-\u30ff\u4e00-\u9faf]/);
+  assert.doesNotMatch(rendering.text, /はい\s*\/\s*いいえ|yes\s*\/\s*no|ja\s*\/\s*nein/i);
+  console.log("JA_INFO_BUTTON_TEXT:", rendering.text);
+});
+
+test("consistent handles CJK script checks and already-translated summaries without false fallback", () => {
+  const jaWithDeSummary = {
+    ...mockIntent,
+    language: "ja",
+    kind: "info",
+    topic: "Kündigung",
+    summary: "Warum muss ich kündigen?",
+    context: [],
+    original: { text: "なぜやめなければならないのか？", medium: "speech", language: "ja" },
+  };
+  assert.ok(consistent(jaWithDeSummary, "Warum muss ich kündigen?", "de"));
+  assert.ok(!consistent(jaWithDeSummary, "なぜやめなければならないのか？", "de"));
+  assert.ok(!consistent({ ...mockIntent, language: "de", summary: "Warum muss ich kündigen?", context: [] }, "Warum muss ich kündigen?", "ja"));
+});
+
+test("live: Japanese voice message translates to German speech without falling back to Original", async () => {
+  if (!process.env.DEEPSEEK_API_KEY?.trim()) return;
+  const tomDriving = { ...mockProfileEnglish, id: "m-tom", name: "Tom Weber", language: "de", needs: ["text"], verbosity: "short", situation: "driving" };
+
+  // 1) Properly Japanese summary -> German speech
+  const jaIntent = {
+    ...mockIntent,
+    id: "i-ja-voice-1",
+    kind: "info",
+    topic: "退職",
+    summary: "なぜやめなければならないのか？",
+    language: "ja",
+    context: [],
+    deadline: undefined,
+    original: { text: "なぜやめなければならないのか？", medium: "speech", language: "ja" },
+  };
+  const r1 = await send(JSON.stringify({ intent: jaIntent, profile: tomDriving, situation: "driving" }));
+  assert.equal(r1.status, 200);
+  const d1 = await r1.json();
+  assert.notEqual(d1.isFallback, true);
+  assert.equal(d1.medium, "speech");
+  assert.equal(d1.language, "de");
+  assert.doesNotMatch(d1.text, /[\u3040-\u30ff]/);
+  console.log("JA_TO_DE_SPEECH:", d1.text);
+
+  // 2) Stored legacy intent with language: "ja" and already-German summary -> still German, no fallback
+  const legacyIntent = { ...jaIntent, id: "i-ja-voice-2", topic: "Kündigung", summary: "Warum muss ich kündigen?" };
+  const r2 = await send(JSON.stringify({ intent: legacyIntent, profile: tomDriving, situation: "driving" }));
+  assert.equal(r2.status, 200);
+  const d2 = await r2.json();
+  assert.notEqual(d2.isFallback, true);
+  assert.equal(d2.language, "de");
+  assert.doesNotMatch(d2.text, /[\u3040-\u30ff]/);
 });

@@ -1,5 +1,21 @@
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
 
+export function isFatalSpeechError(error?: string): boolean {
+  return error !== "canceled" && error !== "interrupted";
+}
+
+export function voiceRequestPayload(
+  text: string,
+  profile: Pick<Profile, "voiceId" | "language"> & Partial<Pick<Profile, "name">>,
+) {
+  return {
+    text: text.trim(),
+    language: profile.language,
+    ...(profile.voiceId ? { voiceId: profile.voiceId } : {}),
+    ...(profile.name?.trim() ? { senderName: profile.name.trim() } : {}),
+  };
+}
+
 export function shouldShowSummary(reply: ReplyIntent, sender: Profile, compact: boolean): boolean {
   if (!reply.summary?.trim()) return false;
   if (reply.answer === "info") return true;
