@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { listProfiles } from "@/core/data/profiles";
 import { enabledFeatures, flagOverrides } from "@/core/registry";
+import { allProfiles } from "@/core/registry/profiles";
 
 export default function StagePage(props: PageProps<"/stage">) {
   return (
@@ -15,7 +15,7 @@ async function Stage({ searchParams }: PageProps<"/stage">) {
   const features = enabledFeatures(flagOverrides(flags));
   const enabledIds = features.map((f) => f.id);
   const panels = features.filter((f) => f.StagePanel);
-  const profiles = await listProfiles();
+  const profiles = await allProfiles();
 
   return (
     <main className="flex min-h-screen flex-1 flex-col gap-6 p-8">

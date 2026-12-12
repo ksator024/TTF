@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getProfile } from "@/core/data/profiles";
 import { mockIntent } from "@/core/mocks";
 import { enabledFeatures, flagOverrides, getFeature, pickOutput } from "@/core/registry";
+import { findProfile } from "@/core/registry/profiles";
 
 export default function RolePage(props: PageProps<"/r/[profil]">) {
   return (
@@ -15,7 +15,7 @@ export default function RolePage(props: PageProps<"/r/[profil]">) {
 async function Role({ params, searchParams }: PageProps<"/r/[profil]">) {
   const { profil } = await params;
   const { flags } = await searchParams;
-  const profile = await getProfile(decodeURIComponent(profil));
+  const profile = await findProfile(decodeURIComponent(profil));
   if (!profile) notFound();
 
   const features = enabledFeatures(flagOverrides(flags));
@@ -41,7 +41,7 @@ async function Role({ params, searchParams }: PageProps<"/r/[profil]">) {
         {!rendering ? (
           <p className="opacity-70">Kein passender OutputAdapter aktiv.</p>
         ) : View ? (
-          <View rendering={rendering} profile={profile} />
+          <View rendering={rendering} profile={profile} intent={mockIntent} />
         ) : (
           <p>{rendering.text}</p>
         )}

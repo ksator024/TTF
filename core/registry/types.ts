@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { InputAdapter, OutputAdapter, Profile, Rendering } from "@/core/contract";
+import type { InputAdapter, Intent, OutputAdapter, Profile, Rendering } from "@/core/contract";
 
 /** Props für Panels auf der Rollen-Route `/r/[profil]`. */
 export interface RolePanelProps {
@@ -18,6 +18,8 @@ export interface StagePanelProps {
 export interface OutputViewProps {
   rendering: Rendering;
   profile: Profile;
+  /** Der dargestellte Intent (fehlt → View lädt ihn selbst über `rendering.intentId`). */
+  intent?: Intent;
 }
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

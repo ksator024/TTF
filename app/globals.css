@@ -1,25 +1,100 @@
 @import "tailwindcss";
 
-/* Platzhalter – Design-Tokens setzt B (Design-System). */
+/* Design-Tokens „Meant“ (B). Quelle: docs/brand/README.md · Änderungen nur per design-Karte. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --bg: #FAF8F4;
+  --surface: #FFFFFF;
+  --surface-2: #F1EEE8;
+  --ink: #1B2420;
+  --muted: #55605A;
+  --line: #E3DED5;
+  --accent: #1F5C4A;
+  --on-accent: #FFFFFF;
+  --accent-soft: #E3EEDF;
+  --urgent: #A8402A;
+  --urgent-soft: #F7E3DC;
+  --focus: #1F5C4A;
+  /* Markenfarben, fix in hell und dunkel */
+  --brand-dot: #E6F5C8;
+  --brand-green: #1F5C4A;
+  --brand-paper: #FAF8F4;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --dur-fast: 160ms;
+  --dur-base: 200ms;
+  --dur-slow: 240ms;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --shadow-1: 0 1px 2px rgb(27 36 32 / .06), 0 8px 24px rgb(27 36 32 / .06);
+
+  /* Alias für bestehenden Code */
+  --background: var(--bg);
+  --foreground: var(--ink);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #111613;
+    --surface: #171D1A;
+    --surface-2: #1E2622;
+    --ink: #ECEFEA;
+    --muted: #A3AEA8;
+    --line: #2A332E;
+    --accent: #9FD3B5;
+    --on-accent: #0F2A20;
+    --accent-soft: #1F3029;
+    --urgent: #F0A08C;
+    --urgent-soft: #3A211B;
+    --focus: #9FD3B5;
+    --shadow-1: 0 0 0 1px #2A332E;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
+/* Tailwind-Utilities: bg-surface, text-muted, border-line, bg-accent, text-on-accent, font-brand, rounded-lg, duration-base … */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-urgent: var(--urgent);
+  --color-urgent-soft: var(--urgent-soft);
+  --color-focus: var(--focus);
+  --color-brand-dot: var(--brand-dot);
+  --color-brand-green: var(--brand-green);
+  --color-brand-paper: var(--brand-paper);
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-brand: var(--font-fraunces), Georgia, serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-card: var(--shadow-1);
+  --ease-brand: var(--ease);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

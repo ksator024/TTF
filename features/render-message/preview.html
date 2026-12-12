@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meant · Darstellungen vergleichen</title>
+<link rel="icon" href="/icon.png"><link rel="stylesheet" href="/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-text)}
+main{width:min(1370px,93%);margin:0 auto;padding:22px 0}
+header,.row,.foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+strong{font:700 29px var(--font-brand);letter-spacing:-.7px;display:flex;align-items:center;gap:10px}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 20px}
+nav button{font-size:14px;padding:8px 13px;border-radius:20px}
+nav button[aria-pressed=true]{background:#1F5C4A;color:white;border-color:#153530}
+.source,button,#selection{overflow-wrap:anywhere}
+#grid.single{grid-template-columns:repeat(2,minmax(0,1fr))}
+.checks{padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--accent-soft)}
+.checks p{max-width:48ch}
+.checks h2{margin-bottom:20px}
+.options button{min-width:0;max-width:100%}
+@media(max-width:620px){#grid.single{grid-template-columns:1fr}}
+small,.tag{font:600 12px/1.5 var(--font-text);letter-spacing:1px;text-transform:uppercase}
+small{color:var(--muted)}
+h1{font-size:clamp(29px,4vw,47px);letter-spacing:-.045em;line-height:1.13;margin:22px 0}
+.source{background:#1F5C4A;color:white;padding:25px 30px;border-radius:20px}
+.source small{color:#b4edcf}
+blockquote{font-size:clamp(19px,2vw,26px);letter-spacing:-.02em;max-width:1130px;margin:12px 0 18px}
+details{border-top:1px solid #ffffff36;padding-top:12px}
+summary{cursor:pointer;font-size:14px;width:fit-content}
+textarea{width:100%;margin-top:14px;background:#102824;color:white;border:1px solid #ffffff66;padding:14px;border-radius:8px;font-size:14px}
+button{color:inherit;background:var(--surface);font:600 15px var(--font-text);border:1px solid var(--line);padding:10px 20px;border-radius:12px;cursor:pointer}
+button:hover{border-color:#087659}button:disabled{opacity:.6;cursor:progress}
+button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #ec9223;outline-offset:3px}
+#run{color:var(--on-accent);background:var(--accent);border:0;padding:13px 20px}
+#run:hover{filter:brightness(.9)}
+.row{margin:24px 0 14px}
+#status{font-size:15px;color:var(--muted)}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+article{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:21px;overflow-wrap:anywhere;min-height:290px}
+h2{display:flex;align-items:center;gap:10px;margin:0 0 13px;font-size:19px;letter-spacing:-.4px}
+svg{width:40px;height:40px;padding:9px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+article p{font-size:17px;margin:16px 0 22px;white-space:pre-line}
+article p span{display:block;font-size:14px;font-weight:600;margin-top:12px;color:var(--accent)}
+article.speech p{font-style:italic}article p b{display:block;font-weight:500}
+article.visual p b:first-child{font-weight:650;margin-bottom:6px}
+article.text p{padding:12px 15px;background:var(--surface-2);border-radius:4px 14px 14px}
+article.button p{font-size:16px;font-weight:600}
+.options{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
+.options button{flex:1;padding:8px}
+.options button[aria-pressed=true]{color:white;background:#125b47}
+.tag{color:var(--muted)}
+.foot{border-top:1px solid var(--line);padding-top:12px;margin-top:16px;font-size:13px;color:var(--muted)}
+.warn{color:var(--urgent);font-weight:600}
+#selection{margin-top:20px;display:block;font-size:14px}
+@media(max-width:1060px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#grid{grid-template-columns:1fr}main{padding-top:17px;width:91%}.source{padding:20px}article{min-height:0}h1{margin-top:24px}#run{width:100%}}
+</style>
+<main>
+<header><strong><img width="38" height="38" alt="" src="/icon.png" style="border-radius:11px">meant.</strong><small>Demodaten · 7 Testfälle</small></header>
+<h1>Nachrichten vergleichen</h1>
+<nav id="cases" aria-label="Live-Testfälle"></nav>
+<section class="source">
+<small>Original</small>
+<blockquote id="source"></blockquote>
+<details><summary>Intent als JSON bearbeiten</summary><textarea id="editor" rows="12" aria-label="Intent als JSON" spellcheck="false"></textarea></details>
+</section>
+<div class="row"><span id="status" role="status">Beispiel wird geladen …</span><button id="run" disabled>Vier Ansichten erzeugen</button></div>
+<section id="grid" aria-label="Darstellungen"></section>
+<output id="selection" aria-live="polite"></output>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const modes = [
+  ["Visuelle Karte", "M3 4h18v16H3z M7 9h10M7 14h6"],
+  ["Im Auto", "M3 10v4M7 6v12M11 3v18M15 7v10M19 5v14M23 10v4"],
+  ["Chat auf Englisch", "M4 3h16v14H9l-5 4z M8 8h8M8 12h5"],
+  ["Im Meeting", "M3 5h18v14H3z M7 9h10M7 15h3M14 15h3"],
+];
+function add(parent, name, text, cls=""){
+  const el=document.createElement(name);
+  el.textContent=text;
+  el.className=cls;
+  parent.append(el);
+  return el;
+}
+const descriptions=[
+  "Alle vier Ausgaben sollen Termin, Raum und Antwortfrist trennen.",
+  "Die Ausgabe soll 12:30 enthalten. Die Auswahl muss die richtige Options-ID behalten.",
+  "Aus einer möglichen Fertigstellung bis Freitag darf keine feste Zusage werden.",
+  "Die Absage und die Bitte, nicht ins Büro zu kommen, müssen im Vorlesetext erhalten bleiben.",
+  "Die Antwortfrist liegt um 15 Uhr UTC. In Wien ist es im Juli dann 17 Uhr. Der Termin beginnt um 09:30.",
+  "Beide Uhrzeiten müssen als eigene Optionen wählbar sein. Die frühe Abfahrt hat die ID early, die späte late.",
+  "Die Frage und die beiden Aktionen sollen auf Französisch erscheinen. Der Termin ist um 11 Uhr, die Antwortfrist am Vortag um 16 Uhr."
+];
+let current=0;
+function draw({intent, results=[], count=results.length},index){
+  current=index;
+  for(const [i,button] of [...$("cases").children].entries())button.setAttribute("aria-pressed",String(index===i));
+  $("source").textContent="„"+intent.original.text+"“";
+  $("editor").value=JSON.stringify(intent,null,2);
+  $("grid").replaceChildren();
+  $("selection").textContent="";
+  $("grid").classList.toggle("single",count===1);
+  $("run").textContent=count===4?"Vier Ansichten live erzeugen":"Live testen";
+  if(!results.length){
+    const panel=add($("grid"),"aside","","checks");
+    panel.style.gridColumn="1 / -1";
+    add(panel,"small","Testziel");
+    add(panel,"p",descriptions[index]);
+  }
+  results.forEach(r=>{
+    const [title,path]=modes[["visual","speech","text","button"].indexOf(r.medium)]||["Ausgabe",""];
+    const card=add($("grid"),"article","",r.medium);
+    const heading=add(card,"h2",title);
+    heading.insertAdjacentHTML("afterbegin",'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>');
+    add(card,"div",r.language+" · "+(r.length==="short"?"kurz":"ausführlich")+" · "+r.medium,"tag");
+    if(r.isFallback)add(card,"span",r.text===intent.original.text?"Fallback · Original":"Fallback · Ausgangsdaten prüfen","warn");
+    const message=add(card,"p","");
+    message.lang=r.language;
+    const split=r.isFallback?-1:r.text.search(/\s+(?:·\s+)?(?=Antwort bis |Reply by |Réponse avant )/);
+    const main=split<0?r.text:r.text.slice(0,split);
+    const deadline=split<0?"":r.text.slice(split).replace(/^[\s·]+/,"");
+    if(r.medium==="visual"&&!r.isFallback) {
+      for (const part of main.split(" · ")) add(message,"b",part);
+    }else message.textContent=main;
+    if(deadline)add(message,"span",deadline);
+    const options=add(card,"div","","options");
+    if(!r.actions.length)add(options,"small","Keine Antwort erforderlich");
+    for(const action of r.actions){
+      const button=add(options,"button",action.label);
+      button.setAttribute("aria-pressed","false");
+      button.onclick=()=>{
+        for(const b of options.children)b.setAttribute("aria-pressed",String(b===button));
+        $("selection").textContent="Lokaler Test · "+title+" → "+action.answer+(action.optionId?" / "+action.optionId:"")+" · Keine Antwort gesendet";
+      };
+    }
+    const tone=add(card,"div","","foot");
+    add(tone,"span",r.tone.label);
+    add(tone,"b",Math.round(r.tone.intensity*100)+" %");
+  });
+  if(results.length===1){
+    const aside=add($("grid"),"aside","","checks");
+    add(aside,"small","Testziel");
+    add(aside,"h2",$("cases").children[index].textContent);
+    add(aside,"p",descriptions[index]||"");
+    add(aside,"small","Adapter · "+results[0].adapterId);
+  }
+  const live=results.filter(r=>!r.isFallback).length;
+  const note=results.length?live+" von "+count+" live · "+(count-live)+" Fallbacks":"Bereit";
+  $("status").textContent=note+" · "+count+(count===1?" API-Aufruf":" API-Aufrufe")+" pro Test";
+}
+async function load(){
+  const data=await (await fetch("/data")).json();
+  if(!data.configured){$("status").textContent="DeepSeek-Key fehlt. Starte die Vorschau mit --env-file.";return}
+  data.cases.forEach((item,index)=>{
+    const button=add($("cases"),"button",item.title);
+    button.onclick=()=>draw(item,index);
+  });
+  draw(data.cases[0],0);
+  $("run").disabled=false;
+}
+$("run").onclick=async()=>{
+  $("run").disabled=true;
+  $("editor").disabled=true;
+  for(const button of $("cases").children)button.disabled=true;
+  $("status").textContent="Warte auf DeepSeek …";
+  $("grid").replaceChildren();
+  $("selection").textContent="";
+  try{
+    const body=JSON.stringify({intent:JSON.parse($("editor").value),index:current});
+    const response=await fetch("/compare",{method:"POST",headers:{"Content-Type":"application/json"},body});
+    if(!response.ok)throw new Error();
+    draw(await response.json(),current);
+  }catch{$("status").textContent="Vergleich fehlgeschlagen. Bitte JSON und Verbindung prüfen."}
+  finally{
+    $("run").disabled=false;
+    $("editor").disabled=false;
+    for(const button of $("cases").children)button.disabled=false;
+  }
+};
+load().catch(()=>{$("status").textContent="Lokalen Vorschau-Server prüfen."});
+</script>
+</html>
