@@ -1,17 +1,14 @@
 "use client";
 // demo-stage · Kachel pro Teilnehmer: Profil, Situation, wie die Absicht bei ihm ankommt, seine Antwort.
 import { useEffect, useState } from "react";
-import type { Intent, Profile, ReplyIntent, Situation } from "@/core/contract";
-import { Chip, MediumBadge, Skeleton, cx } from "@/design/ui";
+import type { Intent, Profile, ReplyIntent } from "@/core/contract";
+import { Chip, Icon, MediumBadge, Skeleton, cx } from "@/design/ui";
+import { MIcon } from "@/features/messenger/icons";
+import { Icon as ContextIcon, iconFor } from "@/features/output-visual/icons";
+import { SpeakerIcon } from "@/features/output-voice/SpeakerIcon";
+import { situationLabel } from "@/features/situation/labels";
 import { renderFor, renderKey, type StageRendering } from "./render";
 import { replyLabel } from "./replies";
-
-const SITUATION: Record<Situation, { icon: string; label: string }> = {
-  default: { icon: "💻", label: "Normal" },
-  driving: { icon: "🚗", label: "Auto" },
-  meeting: { icon: "👥", label: "Meeting" },
-  busy: { icon: "🚴", label: "Sport" },
-};
 
 const NEED: Record<string, string> = { text: "Text", audio: "Hören", visual: "Visuell" };
 
@@ -53,7 +50,7 @@ export function ParticipantTile({ profile, intent, sender, reply, fresh, voiceOn
     if (r && key && intent && voiceOn && r.medium === "speech") onSpeak(key, r, intent);
   }, [r, key, voiceOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sit = SITUATION[profile.situation] ?? SITUATION.default;
+  const sit = situationLabel(profile.situation);
 
   return (
     <li
@@ -75,7 +72,8 @@ export function ParticipantTile({ profile, intent, sender, reply, fresh, voiceOn
           </div>
         </div>
         <Chip title="Situation">
-          {sit.icon} {sit.label}
+          <MIcon name={sit.icon} size={16} className="mr-1 inline-block align-text-bottom" />
+          {sit.label}
         </Chip>
       </header>
 
@@ -159,9 +157,9 @@ function RecipientBody({
           <button
             type="button"
             onClick={onReplay}
-            className="rounded-full px-2 py-0.5 text-[13px] font-medium text-accent hover:bg-accent-soft"
+            className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[13px] font-medium text-accent hover:bg-accent-soft"
           >
-            ▶ nochmal
+            <MIcon name="play" size={16} /> nochmal
           </button>
         )}
       </div>
@@ -175,8 +173,9 @@ function RecipientBody({
           {intent.context.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {intent.context.map((c) => (
-                <Chip key={c.label + c.value}>
-                  {c.icon ? `${c.icon} ` : ""}
+                <Chip key={c.label + c.value} title={c.label}>
+                  <ContextIcon name={iconFor(c)} className="mr-1 inline-block size-4 align-text-bottom" />
+                  <span className="sr-only">{c.label}: </span>
                   {c.value}
                 </Chip>
               ))}
@@ -185,7 +184,7 @@ function RecipientBody({
         </div>
       ) : speech ? (
         <p className="text-lg leading-snug" lang={r.language}>
-          <span aria-hidden>🔊 </span>„{r.text}“
+          <SpeakerIcon className="mr-1 inline-block align-text-bottom" />„{r.text}“
         </p>
       ) : (
         <p className={cx("leading-snug", r.length === "short" ? "text-xl font-medium" : "text-lg")} lang={r.language}>
@@ -211,16 +210,15 @@ function ReplyLine({ intent, reply, senderName }: { intent: Intent; reply?: Repl
   if (!reply) {
     return (
       <p className="border-t border-line pt-3 text-[15px] text-muted">
-        ⏳ Antwort an {senderName ?? "Absender"} offen
+        <Icon name="hourglass" className="mr-1 inline-block size-4 align-text-bottom" />
+        Antwort an {senderName ?? "Absender"} offen
       </p>
     );
   }
   const l = replyLabel(reply, intent);
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-      <Chip tone={l.tone}>
-        {l.icon} {l.text}
-      </Chip>
+      <Chip tone={l.tone} icon={l.icon}>{l.text}</Chip>
       <MediumBadge medium={reply.original.medium} compact />
       {reply.original.text && (
         <span className="min-w-0 truncate text-[14px] italic text-muted" title={reply.original.text}>

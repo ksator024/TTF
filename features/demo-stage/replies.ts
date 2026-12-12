@@ -1,5 +1,6 @@
 // demo-stage · Antworten kurz beschriften (Kachel) und zusammenfassen (Absender-Kachel).
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
+import type { IconName } from "@/design/ui";
 
 /** Neueste Antwort pro Person zu einem Intent. */
 export function latestByPerson(replies: ReplyIntent[], intentId: string): Map<string, ReplyIntent> {
@@ -12,24 +13,24 @@ export function latestByPerson(replies: ReplyIntent[], intentId: string): Map<st
   return out;
 }
 
-export function replyLabel(r: ReplyIntent, intent: Intent): { icon: string; text: string; tone: "accent" | "urgent" | "neutral" } {
+export function replyLabel(r: ReplyIntent, intent: Intent): { icon: IconName; text: string; tone: "accent" | "urgent" | "neutral" } {
   switch (r.answer) {
     case "yes":
-      return { icon: "👍", text: "Zusage", tone: "accent" };
+      return { icon: "check", text: "Zusage", tone: "accent" };
     case "no":
-      return { icon: "👎", text: "Absage", tone: "urgent" };
+      return { icon: "x", text: "Absage", tone: "urgent" };
     case "counter":
       return {
-        icon: "↺",
+        icon: "clock",
         text: r.counterProposal ? `Gegenvorschlag: ${r.counterProposal}` : "Gegenvorschlag",
         tone: "urgent",
       };
     case "choice": {
       const opt = intent.options?.find((o) => o.id === r.optionId);
-      return { icon: "☑", text: opt ? `Wählt ${opt.label}` : "Hat gewählt", tone: "accent" };
+      return { icon: "tap", text: opt ? `Wählt ${opt.label}` : "Hat gewählt", tone: "accent" };
     }
     default:
-      return { icon: "💬", text: r.summary || "Rückmeldung", tone: "neutral" };
+      return { icon: "text", text: r.summary || "Rückmeldung", tone: "neutral" };
   }
 }
 
