@@ -10,7 +10,7 @@ import { mockIntent, mockProfile } from "@/core/mocks";
 
 ## Daten (`core/data/`, Supabase)
 
-- Schema: `supabase/migrations/0001_init.sql` (Tabellen `profiles`, `intents`, `replies`, Realtime, Bucket `audio`) → im Supabase SQL-Editor ausführen.
+- Schema: `supabase/migrations/0001_init.sql` (Tabellen `profiles`, `intents`, `replies`, Realtime, Bucket `audio`) + `0002_profile_context.sql` (Profil: `languageByContext`, `mediumBySituation`) → im Supabase SQL-Editor ausführen.
 - Env in `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Dashboard → Project Settings → API).
 
 ```ts
@@ -39,7 +39,7 @@ Ein Feature fasst nie globale Dateien an. Es legt nur Dateien in `features/<name
 
 | Datei | Inhalt | Wird gefunden von |
 |---|---|---|
-| `feature.ts(x)` | `export default defineFeature({ id: "<name>", title, outputs?, OutputView?, RolePanel?, StagePanel?, api?, enabled? })` | `core/registry` (Server) |
+| `feature.ts(x)` | `export default defineFeature({ id: "<name>", title, outputs?, OutputView?, RolePanel?, StagePanel?, HomePanel?, api?, enabled? })` | `core/registry` (Server) |
 | `input.ts` | `export default defineInputs([...])` – InputAdapter, laufen im Browser | `getInputAdapters()` aus `core/registry/inputs` (Client) |
 
 ```ts
@@ -51,6 +51,7 @@ export default defineFeature({ id: "output-chat", title: "Chat", outputs: [chatA
 - `id` = Ordnername, `OutputAdapter.id` = Ordnername (sonst bricht der Build mit klarer Meldung)
 - `/r/[profil]`: wählt per `score()` den besten OutputAdapter, zeigt sein `OutputView`, darunter alle `RolePanel`s
 - `/stage`: alle `StagePanel`s; ohne Panels eine leere Bühne
+- `/`: alle `HomePanel`s (ohne Props), darunter alle Profile (`allProfiles()`) + Link zur Bühne
 - `/api/f/<name>/<...path>` → `api.GET/POST/...` des Features (nur Server, Keys bleiben dort)
 - Client-Komponenten in eigene Dateien mit `"use client"`; `feature.ts` selbst läuft auf dem Server
 - Vorlage: `features/beispiel/` (Text-Fallback mit Score 1)
