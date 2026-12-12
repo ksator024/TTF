@@ -23,11 +23,11 @@ function Wordmark() {
 }
 
 function WhoAmI({ api, onPick }: { api: ReturnType<typeof useMessenger>; onPick: (id: string) => void }) {
-  const list = [...api.profiles].sort((a, b) => Number(SEED_IDS.has(b.id)) - Number(SEED_IDS.has(a.id)) || a.name.localeCompare(b.name));
+  const list = api.profiles.filter((p) => SEED_IDS.has(p.id));
   return (
     <main className="flex min-h-dvh w-full flex-col items-center bg-bg px-5 pb-10 pt-[18vh]">
       <Wordmark />
-      <h1 className="mt-10 self-stretch text-center text-[17px] font-semibold md:mx-auto md:w-[400px]">Wer bist du?</h1>
+      <h1 className="mt-10 self-stretch text-center text-[17px] font-semibold md:mx-auto md:w-[400px]">Testprofil wählen</h1>
       <ul className="mt-4 w-full max-w-[400px] overflow-hidden rounded-[18px] border border-line bg-surface">
         {!api.loaded &&
           [0, 1, 2].map((i) => (
@@ -44,12 +44,14 @@ function WhoAmI({ api, onPick }: { api: ReturnType<typeof useMessenger>; onPick:
                 <span className="text-[16px] font-semibold">{p.name}</span>
                 <span className="text-[13px] text-muted">{SITUATION_TEXT[p.situation].label}</span>
               </span>
-              {SEED_IDS.has(p.id) && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted">Demo</span>}
             </button>
           </li>
         ))}
       </ul>
       {api.error && <p className="mt-3 text-[13px] text-urgent">{api.error}</p>}
+      <a href="/" className="mt-6 text-[15px] font-medium text-accent">
+        Zur Startseite
+      </a>
     </main>
   );
 }

@@ -9,6 +9,7 @@ import { Avatar } from "./Bubbles";
 import { MIcon, type MIconName } from "./icons";
 import { ModeLine } from "./ModeBanner";
 import { firstName, modeInfo, replyText, SITUATION_TEXT, time, type Conversation } from "./model";
+import { isListed } from "./seed";
 import type { MessengerApi } from "./useMessenger";
 
 const ROUND = "flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease)] active:scale-[.97]";
@@ -172,7 +173,7 @@ export function SituationSheet({ me, onClose, onSaved }: { me: Profile; onClose:
 
 export function NewChatSheet({ me, api, onClose, onOpen }: { me: Profile; api: MessengerApi; onClose: () => void; onOpen: (members: string[]) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
-  const people = api.profiles.filter((p) => p.id !== me.id).sort((a, b) => a.name.localeCompare(b.name));
+  const people = api.profiles.filter((p) => p.id !== me.id && isListed(p.id)).sort((a, b) => a.name.localeCompare(b.name));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);

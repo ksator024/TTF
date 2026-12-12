@@ -113,7 +113,7 @@ export function GestureReply({ onAnswer, language, showButtons = true, disabled 
     const g = GESTURES[sent];
     return (
       <p className={styles.done} role="status">
-        <span aria-hidden>{g.emoji}</span> {en ? g.en : g.de} · {en ? "sent" : "gesendet"} ✓
+        {en ? g.en : g.de} · {en ? "sent" : "gesendet"}
       </p>
     );
   }
@@ -128,13 +128,10 @@ export function GestureReply({ onAnswer, language, showButtons = true, disabled 
           {phase === "loading" && <span>{en ? "Starting camera …" : "Kamera startet …"}</span>}
           {phase === "watching" && (
             <>
-              <span className={styles.emoji} aria-hidden>
-                {current ? GESTURES[current].emoji : "🤚"}
-              </span>
               <span>
                 {current
                   ? `${en ? GESTURES[current].en : GESTURES[current].de} – ${en ? "hold" : "halten"}`
-                  : en ? "Show 👍 · 👎 · ✋" : "Zeig 👍 · 👎 · ✋"}
+                  : en ? "Thumbs up · thumbs down · open hand" : "Daumen hoch · Daumen runter · offene Hand"}
               </span>
               <progress max={1} value={progress} className={styles.progress} />
             </>
@@ -145,7 +142,7 @@ export function GestureReply({ onAnswer, language, showButtons = true, disabled 
       <div className={styles.row}>
         {camera && !active && (
           <button type="button" onClick={startCamera} disabled={phase === "sending" || disabled} className={styles.primary}>
-            📷 {en ? "Answer with a gesture" : "Mit Geste antworten"}
+            {en ? "Answer with a gesture" : "Mit Geste antworten"}
           </button>
         )}
         {active && (

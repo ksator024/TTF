@@ -301,7 +301,7 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
     const en = /^en\b/i.test(me.language);
     const action: RenderAction | undefined =
       input.answer === "info"
-        ? { id: "a-gesture-later", label: en ? "✋ Later" : "✋ Später", answer: "info" }
+        ? { id: "a-gesture-later", label: en ? "Later" : "Später", answer: "info" }
         : state?.status === "ready"
           ? state.rendering.actions.find((a) => a.answer === input.answer)
           : undefined;

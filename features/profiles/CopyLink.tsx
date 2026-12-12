@@ -23,7 +23,7 @@ export function CopyLink({ url }: { url: string }) {
     <div className="flex flex-wrap items-center gap-2">
       <code className="max-w-full truncate rounded-lg bg-surface-2 px-3 py-2 text-sm select-all">{url}</code>
       <button type="button" className="rounded-full border border-line px-4 py-2" onClick={copy}>
-        {copied ? "Kopiert ✓" : "Link kopieren"}
+        {copied ? "Kopiert" : "Link kopieren"}
       </button>
     </div>
   );
