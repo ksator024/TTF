@@ -47,6 +47,15 @@ test("date, number and selection validation",()=>{
   assert.ok(sameNumbers("drei Tage","3 days"));
   assert.ok(sameNumbers("-5°C","−5 °C"));
   assert.ok(!sameNumbers("-5°C","5 °C"));
+  // Japanese/CJK scripts have no spaces between words and numbers (e.g. 木曜日の10:00, 10時00分, 会議室2).
+  assert.ok(sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10:00に会議室2でプロジェクトミーティングは大丈夫ですか？"));
+  assert.ok(sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10時00分で大丈夫ですか。場所は会議室2です。"));
+  assert.ok(sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10時に会議室2で大丈夫ですか？"));
+  assert.ok(sameNumbers("15:00", "15h00"));
+  assert.ok(sameNumbers("89,50 Euro, 15% Rabatt, -3 Grad", "ホテルは89.50ユーロ、15%割引、気温-3℃です。"));
+  assert.ok(!sameNumbers("Donnerstag 10:00 Raum 2", "木曜日の10:30に会議室2で大丈夫ですか？"));
+  assert.ok(!sameNumbers("10:00", "10時間かかります"));
+  assert.ok(consistent(mockIntent, "木曜日の10時00分で大丈夫ですか。場所は会議室2です。", "ja"));
   assert.ok(consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is cancelled.", "en"));
   assert.ok(!consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is on.", "en"));
   const multiIntent = {

@@ -152,7 +152,7 @@ function parseCopy(content: string, intent: Intent, language: string): Copy {
   }
   if (translate && intent.deadline && (!present(replyBy) || /\d|\n/.test(replyBy) || replyBy.length > 60))
     throw new Error("Invalid deadline label");
-  return { text, labels, replyBy };
+  return { text, labels, replyBy: typeof replyBy === "string" ? replyBy.trim() : replyBy };
 }
 
 function actions(intent: Intent, language: string, labels?: string[]): RenderAction[] {
@@ -270,7 +270,7 @@ function formatRendering(data: RequestData, generated?: Copy): Rendering & { isF
     const prefix = /^en(-|$)/i.test(profile.language) ? "Reply by" :
       /^de(-|$)/i.test(profile.language) ? "Antwort bis" : generated.replyBy;
     const separator = mode.medium === "visual" || mode.medium === "button" ? " · " :
-      /[.!?]$/.test(text) ? " " : ". ";
+      /[.!?。！？]$/.test(text) ? " " : ". ";
     text += separator + prefix + " " + when;
   }
   return {

@@ -30,13 +30,16 @@ export function sameNumbers(source: string, result: string) {
   // and small count words ("zwei Nächte" <-> "2 nights").
   const normalizeText = (s: string) =>
     s
+      .replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*時\s*([0-5]\d)\s*分?/g, (_, h: string, m: string) => `${h.padStart(2, "0")}:${m}`)
+      .replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*時(?!間)/g, (_, h: string) => `${h.padStart(2, "0")}:00`)
+      .replace(/(?<![:.,\d])([01]?\d|2[0-3])h([0-5]\d)\b/gi, (_, h: string, m: string) => `${h.padStart(2, "0")}:${m}`)
       .replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*Uhr\b/gi, (_, h: string) => `${h.padStart(2, "0")}:00`)
       .replace(/\b(zwei|two|drei|three|vier|four|fünf|five|sechs|six|sieben|seven|acht|eight|neun|nine|zehn|ten)\b/gi,
         (w) => COUNT_WORDS[w.toLowerCase()] ?? w);
   const normalizeToken = (n: string) =>
     n.replace(/,/g, ".").replace("−", "-").replace(/^(\d):(\d\d)$/, "0$1:$2");
   const numbers = (s: string) => new Set(
-    (normalizeText(s).match(/(?<![\d\p{L}])[-−]?\d+(?:[:.,]\d+)*%?/gu) ?? []).map(normalizeToken),
+    (normalizeText(s).match(/(?<![\d\p{Script=Latin}])[-−]?\d+(?:[:.,]\d+)*%?/gu) ?? []).map(normalizeToken),
   );
   const a = numbers(source);
   const b = numbers(result);
