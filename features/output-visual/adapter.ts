@@ -10,10 +10,12 @@ export const outputVisual: OutputAdapter = {
   medium: "visual",
 
   score({ profile, situation }) {
+    // Sport (busy): Hände am Lenker → große Karte, Antwort per Geste. Gilt für jedes Profil.
+    if (situation === "busy") return 15;
     const first = profile.needs[0] === "visual";
     if (!first) return profile.needs.includes("visual") ? 3 : 0;
-    // Im Meeting / bei wenig Zeit passt die Kurzform (output-buttons) besser, die Karte bleibt Rückfall vor dem Chat.
-    if (situation === "meeting" || situation === "busy") return 2;
+    // Im Meeting passt die Kurzform (output-buttons) besser, die Karte bleibt Rückfall vor dem Chat.
+    if (situation === "meeting") return 2;
     return 8;
   },
 
