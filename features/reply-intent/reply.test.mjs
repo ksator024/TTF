@@ -90,4 +90,20 @@ test("invalid inputs stop before classification", async () => {
     ]}),answer:"choice",optionId:"a"},
   ]) assert.equal((await send(body)).status,400);
   assert.equal((await send({},["junk"])).status,404);
+  const oversized = new Request(url, { method: "POST", body: "x".repeat(24001) });
+  assert.equal((await feature.api.POST(oversized, { path: [] })).status, 413);
+});
+
+test("direct: large local data:audio URLs pass size and validation checks", async () => {
+  const audioUrl = "data:audio/webm;base64," + "A".repeat(30000);
+  const intent = { ...mockIntent, original: { ...mockIntent.original, audioUrl } };
+  const payload = {
+    intent,
+    fromId: intent.recipientIds[0],
+    original: { text: "👍", medium: "gesture", audioUrl },
+    answer: "yes",
+  };
+  const r = await check(payload, "adapter");
+  assert.equal(r.answer, "yes");
+  assert.equal(r.original.audioUrl, audioUrl);
 });

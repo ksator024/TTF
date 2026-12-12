@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
 import { summarize } from "./summary";
 import { answers, sent, useLive } from "./useLive";
@@ -29,9 +29,11 @@ function Inbox({ profile }: Viewer) {
             onChange={event => pick(event.target.value)}>
             {data.intents.map(i => (
               <option key={i.id} value={i.id}>
-                {new Date(i.createdAt).toLocaleString(en ? "en-GB" : "de-AT", {
-                  day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
-                })} · {i.topic}
+                {Number.isFinite(Date.parse(i.createdAt))
+                  ? `${new Date(i.createdAt).toLocaleString(en ? "en-GB" : "de-AT", {
+                      day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+                    })} · ${i.topic}`
+                  : i.topic}
               </option>
             ))}
           </select>
@@ -100,7 +102,7 @@ function Thread({ profile, intent, profiles }: Viewer & { intent: Intent; profil
                         <summary>{en ? "Original reply" : "Originalantwort"}</summary>
                         <p lang={reply.original.language} dir="auto">{reply.original.text}</p>
                         {reply.emotion && <small>{reply.emotion.label} · {Math.round(reply.emotion.intensity * 100)} %</small>}
-                        {reply.original.audioUrl && /^(https?:\/\/|blob:|\/(?!\/))/i.test(reply.original.audioUrl) &&
+                        {reply.original.audioUrl && /^(https?:\/\/|blob:|data:audio\/|\/(?!\/))/i.test(reply.original.audioUrl) &&
                           <audio controls preload="none" src={reply.original.audioUrl} />}
                       </details>
                     </>
@@ -128,8 +130,12 @@ function label(reply: ReplyIntent | undefined, intent: Intent, en: boolean) {
 
 function ReadAloud({ text, en }: { text: string; en: boolean }) {
   const [error, setError] = useState(false);
+  useEffect(() => () => {
+    if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+  }, [text]);
   function speak() {
     if (!window.speechSynthesis) return setError(true);
+    window.speechSynthesis.cancel();
     const line = new SpeechSynthesisUtterance(text);
     line.lang = en ? "en-GB" : "de-AT";
     line.onerror = () => setError(true);
