@@ -41,8 +41,8 @@ Sprache → Text auf Laptop-Chrome und iPhone-Safari, für Absender und Antworte
 | API-Fehlerfälle (kein Audio, kein Key, falsche Methode) | ✅ |
 | Mikro verweigert → Meldung, Textfeld bleibt nutzbar | ✅ |
 | `pnpm typecheck`, `pnpm build`, Lint | ✅ |
-| Erkennung mit Key auf Laptop-Chrome | ⏳ offen |
-| Erkennung auf iPhone-Safari (über HTTPS) | ⏳ offen |
+| Erkennung mit Key auf iPhone-Safari (über HTTPS, Testseite) | ✅ |
+| Erkennung auf Laptop-Chrome | ⏳ nicht getestet (gleicher Code, webm statt mp4) |
 
 ## Selbst testen
 
