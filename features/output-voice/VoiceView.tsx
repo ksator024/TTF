@@ -1,79 +1,42 @@
 "use client";
-// output-voice · OutputView für die Registry: zeigt den Vorlesetext, lädt den Absender (Voice-ID)
-// und liest neue Nachrichten an dieses Profil live vor (nach einmaligem „🔊 Ton aktivieren“).
+// output-voice · OutputView für die Registry: zeigt den Vorlesetext EINER Nachricht und liest sie vor.
+// Neue Nachrichten kommen über LiveRefresh (Seite lädt neu → neue Karte, Rendering einmal auf dem
+// Server). Jede Karte bleibt bei ihrer eigenen Nachricht (#132); vorgelesen wird über einen
+// gemeinsamen Player, nach einmaligem „🔊 Ton aktivieren“.
 import { useEffect, useState } from "react";
-import type { Intent, Profile, Rendering } from "@/core/contract";
-import { getIntent, getProfile, onIntentFor } from "@/core/data";
+import type { Profile } from "@/core/contract";
+import { getIntent, getProfile } from "@/core/data";
 import type { OutputViewProps } from "@/core/registry/types";
-import { asSpeech, fallbackRendering } from "./speech";
 import { VoiceOutput } from "./VoiceOutput";
 
-/** Neuer Intent → Vorlesetext über render-message; scheitert das, wird das Original vorgelesen. */
-async function renderForProfile(intent: Intent, profile: Profile): Promise<Rendering> {
-  try {
-    const res = await fetch("/api/f/render-message", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ intent, profile, situation: profile.situation }),
-    });
-    if (!res.ok) throw new Error(`render-message ${res.status}`);
-    return asSpeech((await res.json()) as Rendering);
-  } catch (err) {
-    console.warn("[output-voice] render-message nicht verfügbar, lese Original vor", err);
-    return fallbackRendering(intent, profile.id);
-  }
-}
-
-export function VoiceView({ rendering: initial, profile, intent: given }: OutputViewProps) {
-  /** Zuletzt live eingetroffene Nachricht; vorher das Rendering von der Seite. */
-  const [live, setLive] = useState<Rendering | null>(null);
-  const rendering = live ?? initial;
-  const [intent, setIntent] = useState<Intent | null>(given ?? null);
+export function VoiceView({ rendering, intent: given }: OutputViewProps) {
+  const [senderId, setSenderId] = useState<string | null>(given?.senderId ?? null);
   const [sender, setSender] = useState<Profile | null>(null);
 
-  // Intent zum Rendering laden (falls nicht mitgegeben).
+  // Intent nur laden, wenn die Seite ihn nicht mitgibt (für die Voice-ID des Absenders).
   useEffect(() => {
-    if (intent?.id === rendering.intentId) return;
+    if (given) return;
     let alive = true;
     getIntent(rendering.intentId)
-      .then((i) => alive && setIntent(i))
+      .then((i) => alive && i && setSenderId(i.senderId))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [rendering.intentId, intent?.id]);
+  }, [given, rendering.intentId]);
 
   // Absender → Voice-ID. Ungültige/fehlende ID → Standardstimme (macht der Server).
-  const senderId = intent?.senderId;
+  const from = given?.senderId ?? senderId;
   useEffect(() => {
-    if (!senderId) return;
+    if (!from) return;
     let alive = true;
-    getProfile(senderId)
+    getProfile(from)
       .then((s) => alive && setSender(s))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [senderId]);
-
-  // Live: neue Nachricht an dieses Profil → rendern → VoiceOutput spielt sie automatisch ab.
-  useEffect(() => {
-    let off: (() => void) | undefined;
-    const seen = new Set<string>();
-    try {
-      off = onIntentFor(profile.id, (i) => {
-        if (seen.has(i.id)) return; // Updates desselben Intents nicht erneut vorlesen
-        seen.add(i.id);
-        void renderForProfile(i, profile).then((r) => {
-          setIntent(i);
-          setLive(r);
-        });
-      });
-    } catch (err) {
-      console.warn("[output-voice] Live-Updates nicht verfügbar", err);
-    }
-    return () => off?.();
-  }, [profile]);
+  }, [from]);
 
   return (
     <section className="flex flex-col gap-3" lang={rendering.language} aria-label="Sprachausgabe">
