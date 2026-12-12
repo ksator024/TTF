@@ -26,3 +26,18 @@ export async function allProfiles(): Promise<Profile[]> {
   }
   return mockProfiles;
 }
+
+/**
+ * Demo-Team für die Vorführung (Messe-Team, Seed in `features/messenger`).
+ * Startseite und Bühne zeigen nur diese Profile; Onboarding-Profile und der
+ * alte Seed „Demo-Team“ bleiben in der DB, werden aber nicht verlinkt.
+ */
+export const DEMO_TEAM_IDS = ["m-lisa", "m-tom", "m-aiko", "m-markus"] as const;
+
+/** Profile des Demo-Teams in fester Reihenfolge; fehlen sie (z. B. lokal), alle Profile. */
+export async function demoProfiles(): Promise<Profile[]> {
+  const all = await allProfiles();
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const team = DEMO_TEAM_IDS.flatMap((id) => byId.get(id) ?? []);
+  return team.length ? team : all;
+}
