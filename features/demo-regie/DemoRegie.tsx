@@ -129,7 +129,7 @@ export function DemoRegie() {
     if (my !== run.current) return;
     const send = await waitFor(() => doc?.querySelector<HTMLButtonElement>('button[aria-label="Senden"]'), 2000);
     send?.click();
-    setStatus("Franz hat gesendet");
+    setStatus("Franz sent");
   }, []);
 
   /* ---------- Fabio tippt „live“: jeder Tastendruck schreibt den nächsten vorbereiteten Text ---------- */
@@ -210,7 +210,7 @@ export function DemoRegie() {
         await setSituation(ids.to, s.situation);
         setStatus(`Fabio → ${s.label}`);
       } catch (e) {
-        setStatus(`Umschalten fehlgeschlagen: ${(e as Error).message}`);
+        setStatus(`Switching failed: ${(e as Error).message}`);
         return;
       }
       if (autoRef.current) void franzSends(i);
@@ -246,9 +246,9 @@ export function DemoRegie() {
           updateProfile(ids.to, { language: "en", needs: ["text"], situation: "default" }),
         ]);
         const n = await clearChat(ids.from, ids.to);
-        if (alive) setStatus(n ? `Alter Chat geleert (${n} Nachrichten)` : "Chat ist leer");
+        if (alive) setStatus(n ? `Old chat cleared (${n} messages)` : "Chat is empty");
       } catch (e) {
-        if (alive) setStatus(`Vorbereiten fehlgeschlagen: ${(e as Error).message}`);
+        if (alive) setStatus(`Preparation failed: ${(e as Error).message}`);
       } finally {
         if (alive) setReady(true);
       }
@@ -262,7 +262,7 @@ export function DemoRegie() {
   const onFrameLoad = async (frame: HTMLIFrameElement | null, otherName: string) => {
     const ok = await openChat(frame, otherName);
     if (ok) setOpened((n) => n + 1);
-    else setStatus("Chat nicht automatisch geöffnet – bitte von Hand antippen.");
+    else setStatus("Chat did not open automatically – please tap it by hand.");
   };
 
   /* ---------- Start ---------- */
@@ -292,17 +292,17 @@ export function DemoRegie() {
         const started = await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 8000);
         if (!started) {
           [...(doc()?.querySelectorAll<HTMLButtonElement>('button[aria-label^="Sprachnachricht von"]') ?? [])].pop()?.click();
-          setStatus("Sprachmemo gestartet");
+          setStatus("Voice memo playing");
           await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 6000);
         }
         await waitFor(() => !doc()?.querySelector('button[aria-label="Anhalten"]'), 25000, 300);
-        setStatus("Memo fertig");
+        setStatus("Memo done");
         nextAfter(s);
         return;
       }
       if (!s.waitForReply) return;
       if (!autoYesRef.current) {
-        setStatus("Wartet auf Fabios Antwort");
+        setStatus("Waiting for Fabio's reply");
         return;
       }
       // Nur zum Proben: Ja-Knopf der neuesten Nachricht selbst tippen.
@@ -328,7 +328,7 @@ export function DemoRegie() {
       handled.current.add(r.id);
       const s = SCENES[sceneRef.current];
       if (!s?.waitForReply) return;
-      setStatus("Antwort da");
+      setStatus("Reply received");
       setTimeout(() => nextAfter(s), 1000);
     });
     return () => {
@@ -340,8 +340,8 @@ export function DemoRegie() {
   if (!ids) return null;
   const src = (id: string) => `/app?als=${encodeURIComponent(id)}`;
   const phones = [
-    { ref: main, id: ids.to, name: "Fabio", other: "Franz", role: "empfängt", k: 1 },
-    { ref: side, id: ids.from, name: "Franz", other: "Fabio", role: "sendet", k: small },
+    { ref: main, id: ids.to, name: "Fabio", other: "Franz", role: "receives", k: 1 },
+    { ref: side, id: ids.from, name: "Franz", other: "Fabio", role: "sends", k: small },
   ];
 
   return (
@@ -350,7 +350,7 @@ export function DemoRegie() {
         <span className="font-brand text-[28px] font-bold tracking-[-.02em] xl:text-[34px]">
           meant<span className="text-accent">.</span>
         </span>
-        <ol className="flex flex-wrap gap-2 text-base xl:ml-6 xl:text-[19px]" aria-label="Szenen">
+        <ol className="flex flex-wrap gap-2 text-base xl:ml-6 xl:text-[19px]" aria-label="Scenes">
           {SCENES.map((s, i) => (
             <li key={s.situation}>
               <button
@@ -377,7 +377,7 @@ export function DemoRegie() {
               className={"flex h-12 items-center gap-1.5 rounded-full px-3 font-semibold xl:gap-2.5 xl:px-5 " + (slide ? "bg-brand-green text-white" : "bg-surface-2 text-muted")}
             >
               {!slide && <MIcon name="play" />}
-              {slide ? "Slide aus" : "Slide"}
+              {slide ? "Slide off" : "Slide"}
             </button>
           </li>
         </ol>
@@ -385,15 +385,15 @@ export function DemoRegie() {
           {scene < 0 ? (
             <button type="button" onClick={start} disabled={busy || !ready} className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
               {ready && !busy && <MIcon name="play" size={18} />}
-              {!ready ? "Bereitet vor …" : busy ? "Startet …" : opened < 2 ? "Demo starten (Chats öffnen …)" : "Demo starten"}
+              {!ready ? "Preparing …" : busy ? "Starting …" : opened < 2 ? "Start demo (opening chats …)" : "Start demo"}
             </button>
           ) : (
             <>
               <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className="h-11 rounded-full border border-line bg-surface px-4 font-medium">
-                {auto ? "Autopilot an" : "Autopilot aus"}
+                {auto ? "Autopilot on" : "Autopilot off"}
               </button>
               <button type="button" onClick={() => setAutoYes((a) => !a)} aria-pressed={autoYes} className="h-11 rounded-full border border-line bg-surface px-4 font-medium text-muted">
-                {autoYes ? "Probe: Fabio antwortet selbst" : "Fabio antwortet von Hand"}
+                {autoYes ? "Rehearsal: Fabio replies himself" : "Fabio replies by hand"}
               </button>
             </>
           )}
@@ -406,7 +406,7 @@ export function DemoRegie() {
             <h2 className={"absolute bottom-full mb-3 flex items-center gap-2 whitespace-nowrap font-semibold leading-tight 2xl:mb-5 " + (p.k === 1 ? "text-[24px]" : "text-[20px]")}>
               {p.name} <span className="font-normal text-muted">{p.role}</span>
               {p.k !== 1 && scene >= 0 && (
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent">{auto ? "● Autopilot" : "Autopilot aus"}</span>
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent">{auto ? "● Autopilot" : "Autopilot off"}</span>
               )}
             </h2>
             <div style={{ width: PHONE.w * scale * p.k, height: PHONE.h * scale * p.k }} className="relative">
@@ -430,30 +430,30 @@ export function DemoRegie() {
         <button
           type="button"
           onClick={() => setSlide((v) => (v === 1 ? 2 : 0))}
-          aria-label={slide === 1 ? "Weiter zum QR-Code" : "Slide schließen"}
+          aria-label={slide === 1 ? "Next: QR code" : "Close slide"}
           className="fixed inset-0 z-50 flex items-center justify-center bg-brand-green"
         >
           {slide === 2 ? (
             <span className="flex flex-col items-center text-white">
               <span className="rounded-[28px] bg-white p-8">
-                <svg viewBox={`-2 -2 ${QR_SIZE + 4} ${QR_SIZE + 4}`} className="h-[min(56vh,56vw)] w-[min(56vh,56vw)]" shapeRendering="crispEdges" role="img" aria-label={`QR-Code: ${QR_URL}`}>
+                <svg viewBox={`-2 -2 ${QR_SIZE + 4} ${QR_SIZE + 4}`} className="h-[min(56vh,56vw)] w-[min(56vh,56vw)]" shapeRendering="crispEdges" role="img" aria-label={`QR code: ${QR_URL}`}>
                   <path d={QR_PATH} fill="#000" />
                 </svg>
               </span>
               <span className="mt-8 block font-brand text-[44px] font-bold leading-none">
-                Probier es aus<span className="text-brand-dot">.</span>
+                Try it yourself<span className="text-brand-dot">.</span>
               </span>
               <span className="mt-3 block text-[26px] text-brand-dot">{QR_URL.replace("https://", "")}</span>
             </span>
           ) : slideOk ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={ids.slide} alt="Schluss-Slide" onError={() => setSlideOk(false)} className="h-full w-full object-contain" />
+            <img src={ids.slide} alt="Closing slide" onError={() => setSlideOk(false)} className="h-full w-full object-contain" />
           ) : (
             <span className="text-center text-white">
               <span className="block font-brand text-[88px] font-bold leading-none tracking-[-.02em]">
                 meant<span className="text-brand-dot">.</span>
               </span>
-              <span className="mt-6 block text-[34px] text-brand-dot">1 Absender · 3 Situationen · 3 Medien · 0 Einstellungen</span>
+              <span className="mt-6 block text-[34px] text-brand-dot">1 sender · 3 situations · 3 media · 0 settings</span>
             </span>
           )}
         </button>
