@@ -12,11 +12,11 @@ import { clearChat } from "./clear";
 import { QR_PATH, QR_SIZE, QR_URL } from "./qr";
 import { DEFAULT_SCRIPT, FABIO_LINES, SCENES, SLIDE_SRC, type Scene } from "./script";
 
-const SEND_AFTER = 6500; // Banner bei Fabio erst lesen lassen
+const SEND_AFTER = 4300; // Banner bei Fabio erst lesen lassen
 const FAKE_PER_KEY = 3; // Fabio: Zeichen pro Tastendruck
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const ANSWER_DELAY = 3000;
-const NEXT_DELAY = 3000;
+const ANSWER_DELAY = 2000;
+const NEXT_DELAY = 2000;
 // Kürzeres Display für die Projektion: größere Schrift bei gleicher Chat-Breite.
 const PHONE = { w: 390, h: 660 };
 const PHONE_GAP = 48;
@@ -134,13 +134,13 @@ export function DemoRegie() {
     const text = DEFAULT_SCRIPT[i];
     if (!text) return;
     const my = ++run.current;
-    await sleep(SEND_AFTER + rnd(1500, 3500));
+    await sleep(SEND_AFTER + rnd(1000, 2300));
     const doc = side.current?.contentDocument;
     const input = doc?.querySelector<HTMLInputElement>(CHAT_INPUT);
     if (!input || my !== run.current || !autoRef.current) return;
     // Text auf einmal einfügen (wie aus der Zwischenablage), kurz stehen lassen, dann senden.
     setInputValue(input, text);
-    await sleep(rnd(600, 1200));
+    await sleep(rnd(400, 800));
     if (my !== run.current) return;
     const send = await waitFor(() => doc?.querySelector<HTMLButtonElement>(SEND_BTN), 2000);
     send?.click();
