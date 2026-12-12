@@ -34,6 +34,10 @@ export function sameNumbers(source: string, result: string) {
       .replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*時(?!間)/g, (_, h: string) => `${h.padStart(2, "0")}:00`)
       .replace(/(?<![:.,\d])([01]?\d|2[0-3])h([0-5]\d)\b/gi, (_, h: string, m: string) => `${h.padStart(2, "0")}:${m}`)
       .replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*Uhr\b/gi, (_, h: string) => `${h.padStart(2, "0")}:00`)
+      .replace(/(?<!\d[.,])\b\d{1,3}(?:[.,]\d{3})+(?![.,]\d)/g, (m) => m.replace(/[.,]/g, ""))
+      .replace(/\b(\d+)\s*(?:k|grand|thousand|tausend)\b/gi, (_, n: string) => String(Number(n) * 1000))
+      .replace(/(\d)\s+(?:%|Prozent|percent)\b/gi, "$1%")
+      .replace(/(\d)\s*%/g, "$1%")
       .replace(/\b(zwei|two|drei|three|vier|four|fünf|five|sechs|six|sieben|seven|acht|eight|neun|nine|zehn|ten)\b/gi,
         (w) => COUNT_WORDS[w.toLowerCase()] ?? w);
   const normalizeToken = (n: string) =>
@@ -66,7 +70,7 @@ function weekdays(text: string) {
   return found;
 }
 
-const negated = /\b(nicht|kein(?:e|en|em|er|es)?|nie|not|cannot|never|no)\b|n['’]t\b/i;
+const negated = /\b(nicht|nichts|kein(?:e|en|em|er|es)?|nie|not|nothing|cannot|never|no)\b|n['’]t\b/i;
 const cancelled = /\b(abgesagt|entfällt|fällt .*aus|cancel(?:led|ed)|called off)\b/i;
 const uncertain = /\b(vielleicht|eventuell|vermutlich|voraussichtlich|möglicherweise|könnte[n]?|maybe|perhaps|probably|possibly|likely|could|might|may|expected|tentative(?:ly)?)\b/i;
 
