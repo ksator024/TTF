@@ -1,7 +1,8 @@
 "use client";
 // messenger · Chatliste: Situation oben, Filter Alle/Offen, Zeilen mit Vorschau und Schnellantwort-Hinweis.
 import { useEffect, useState } from "react";
-import type { Intent, Profile, Situation } from "@/core/contract";
+import type { Intent, Need, Profile, Situation } from "@/core/contract";
+import { updateProfile } from "@/core/data";
 import { cx } from "@/design/ui";
 import { changeSituation } from "@/features/situation/seed";
 import { Avatar } from "./Bubbles";
@@ -42,6 +43,60 @@ function Preview({ conv, me, api }: { conv: Conversation; me: Profile; api: Mess
       {last.original.medium === "speech" && <MIcon name="mic" size={14} className="mr-1 inline align-[-2px] text-muted" />}
       {who + text}
     </>
+  );
+}
+
+const MEDIA: { need: Need; label: string }[] = [
+  { need: "text", label: "Text" },
+  { need: "audio", label: "Sprache" },
+  { need: "visual", label: "Karte" },
+];
+
+/** In „Normal“: wie neue Nachrichten ankommen. Setzt needs[0], die übrigen bleiben dahinter. */
+function MediaPicker({ me, api }: { me: Profile; api: MessengerApi }) {
+  const [error, setError] = useState(false);
+  const current = me.needs[0];
+  const save = (p: Profile) => api.setProfiles((xs) => xs.map((x) => (x.id === p.id ? p : x)));
+  const pick = async (need: Need) => {
+    if (need === current) return;
+    const needs: Need[] = [need, ...me.needs.filter((n) => n !== need)];
+    setError(false);
+    save({ ...me, needs }); // optimistisch
+    try {
+      save(await updateProfile(me.id, { needs }));
+    } catch {
+      save(me);
+      setError(true);
+    }
+  };
+  return (
+    <div className="mt-3 flex flex-col gap-1.5">
+      <div className="flex items-center gap-3">
+        <span className="text-[13px] text-muted">Neues kommt als</span>
+        <div role="radiogroup" aria-label="Neues kommt als" className="flex flex-1 rounded-full border border-line bg-surface p-1">
+          {MEDIA.map((m) => (
+            <button
+              key={m.need}
+              type="button"
+              role="radio"
+              aria-checked={current === m.need}
+              onClick={() => void pick(m.need)}
+              className={cx(
+                "flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-semibold transition-colors duration-[var(--dur-fast)] ease-[var(--ease)]",
+                current === m.need ? "bg-accent text-on-accent" : "text-ink hover:bg-surface-2",
+              )}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="text-[13px] text-urgent">
+          Nicht gespeichert. Nochmal tippen.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -238,6 +293,7 @@ export function ChatList({
           </span>
           <MIcon name="chevron" className="text-white/70" />
         </button>
+        {me.situation === "default" && <MediaPicker me={me} api={api} />}
         <div className="-mx-5 mb-1.5 mt-3.5 flex gap-2 px-5" role="group" aria-label="Filter">
           {([
             ["all", "Alle", null],

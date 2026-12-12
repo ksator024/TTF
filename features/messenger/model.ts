@@ -68,7 +68,7 @@ export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> 
   default: { label: "Am Schreibtisch", hint: "Nachrichten kommen ganz normal" },
   meeting: { label: "Im Meeting", hint: "Neues kommt als eine Zeile" },
   driving: { label: "Unterwegs", hint: "Neues kommt als Sprachnachricht" },
-  busy: { label: "Wenig Zeit", hint: "Nur das Wichtigste, kurz" },
+  busy: { label: "Sport 🚴", hint: "Große Karte, Antwort per Geste" },
 };
 
 /**
@@ -80,7 +80,7 @@ export const MODE: Record<Situation, { activity: string; source: string; effect:
   default: { activity: "Am Schreibtisch", source: "Laptop aktiv, kein Termin", effect: "Nachrichten kommen ganz normal" },
   meeting: { activity: "Im Meeting", source: "Kalender: Termin läuft", effect: "Neues kommt als eine Zeile mit Ja/Nein" },
   driving: { activity: "Unterwegs", source: "Bewegungssensor: Fahrt erkannt", effect: "Neues kommt als Sprachnachricht" },
-  busy: { activity: "Wenig Zeit", source: "Kalender: Termine dicht", effect: "Nur das Wichtigste, kurz" },
+  busy: { activity: "Sport 🚴", source: "Uhr: Puls und Bewegung", effect: "Große Karte, Antwort per Geste" },
 };
 
 const baseLang = (l?: string) => (l ?? "").split("-")[0].toLowerCase();

@@ -46,8 +46,9 @@ const P: Record<MIconName, ReactNode> = {
   ),
   busy: (
     <>
-      <circle cx="12" cy="13" r="7.5" />
-      <path d="M12 9v4l2.5 1.5M10 2.5h4" />
+      <circle cx="5.5" cy="16" r="3.5" />
+      <circle cx="18.5" cy="16" r="3.5" />
+      <path d="M5.5 16 9 9.5h6l3.5 6.5M12 16l-3-6.5M15 9.5l-1.2-3H16.5" />
     </>
   ),
   chevron: <path d="M9 6l6 6-6 6" />,
