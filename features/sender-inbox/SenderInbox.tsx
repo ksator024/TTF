@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
-import { isFatalSpeechError, shouldShowSummary, summarize } from "./summary";
+import { isFatalSpeechError, shouldShowSummary, summarize, voiceRequestPayload } from "./summary";
 import { answers, sent, useLive } from "./useLive";
 import styles from "./inbox.module.css";
 
@@ -83,7 +83,7 @@ function Thread({ profile, intent, profiles }: Viewer & { intent: Intent; profil
         )}
         {compact && open && <span> · {open}</span>}
       </div>
-      {audio && <ReadAloud text={[intent.summary, headline, open, infoNotes].filter(Boolean).join(" ")} en={en} />}
+      {audio && <ReadAloud text={[intent.summary, headline, open, infoNotes].filter(Boolean).join(" ")} en={en} profile={profile} />}
       {rows.length > 0 && (
         <details className={styles.people} key={compact ? "compact" : "regular"} open={!compact}>
           <summary>{intent.kind === "info" ? (en ? "Comments" : "Rückmeldungen") :
@@ -130,21 +130,96 @@ function label(reply: ReplyIntent | undefined, intent: Intent, en: boolean) {
   }
 }
 
-function ReadAloud({ text, en }: { text: string; en: boolean }) {
-  const [error, setError] = useState(false);
-  useEffect(() => () => {
-    if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
-  }, [text]);
-  function speak() {
-    if (!window.speechSynthesis) return setError(true);
+function ReadAloud({ text, en, profile }: { text: string; en: boolean; profile: Profile }) {
+  const [state, setState] = useState<"idle" | "loading" | "playing" | "error">("idle");
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const urlRef = useRef<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const cleanupMedia = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current);
+      urlRef.current = null;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  useEffect(() => () => cleanupMedia(), [text, cleanupMedia]);
+
+  function fallbackBrowser() {
+    if (typeof window === "undefined" || !window.speechSynthesis) {
+      setState("error");
+      return;
+    }
     window.speechSynthesis.cancel();
     const line = new SpeechSynthesisUtterance(text);
     line.lang = en ? "en-GB" : "de-AT";
+    line.onend = () => setState("idle");
     line.onerror = (event) => {
-      if (isFatalSpeechError(event.error)) setError(true);
+      setState(isFatalSpeechError(event.error) ? "error" : "idle");
     };
+    setState("playing");
     window.speechSynthesis.speak(line);
   }
-  return error ? <small>{en ? "Audio unavailable" : "Vorlesen nicht verfügbar"}</small> :
-    <button type="button" className={styles.action} onClick={speak}>{en ? "Read aloud" : "Vorlesen"}</button>;
+
+  async function speak() {
+    if (state === "loading" || state === "playing") {
+      cleanupMedia();
+      setState("idle");
+      return;
+    }
+    cleanupMedia();
+    setState("loading");
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const res = await fetch("/api/f/output-voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(voiceRequestPayload(text, profile)),
+        signal: controller.signal,
+      });
+      if (res.ok && (res.headers.get("content-type") ?? "").includes("audio/")) {
+        const blob = await res.blob();
+        if (controller.signal.aborted) return;
+        const url = URL.createObjectURL(blob);
+        urlRef.current = url;
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        audio.onended = () => {
+          cleanupMedia();
+          setState("idle");
+        };
+        audio.onerror = () => {
+          cleanupMedia();
+          fallbackBrowser();
+        };
+        await audio.play();
+        setState("playing");
+        return;
+      }
+      fallbackBrowser();
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
+      fallbackBrowser();
+    }
+  }
+
+  if (state === "error") return <small>{en ? "Audio unavailable" : "Vorlesen nicht verfügbar"}</small>;
+  const buttonLabel = state === "loading"
+    ? (en ? "Loading…" : "Lädt …")
+    : state === "playing"
+      ? (en ? "Stop" : "Stopp")
+      : (en ? "Read aloud" : "Vorlesen");
+  return <button type="button" className={styles.action} onClick={() => void speak()}>{buttonLabel}</button>;
 }

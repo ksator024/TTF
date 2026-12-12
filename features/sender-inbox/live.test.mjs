@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mockSender, mockProfiles } from "../../core/mocks/profiles.ts";
 import { mockIntent, mockIntentChoice, mockIntentInfo } from "../../core/mocks/intents.ts";
-import { isFatalSpeechError, shouldShowSummary, summarize } from "./summary.ts";
+import { isFatalSpeechError, shouldShowSummary, summarize, voiceRequestPayload } from "./summary.ts";
 
 test("one pending row per distinct recipient, before the first reply", () => {
   const intent = { ...mockIntent, recipientIds: [...mockIntent.recipientIds, mockIntent.recipientIds[0]] };
@@ -113,4 +113,15 @@ test("isFatalSpeechError ignores canceled and interrupted utterances", () => {
   assert.equal(isFatalSpeechError("synthesis-failed"), true);
   assert.equal(isFatalSpeechError("not-allowed"), true);
   assert.equal(isFatalSpeechError(undefined), true);
+});
+
+test("voiceRequestPayload trims text, passes language, and includes optional voiceId", () => {
+  assert.deepEqual(
+    voiceRequestPayload("  Hallo Team  ", { language: "de-AT", voiceId: "EXAVITQu4vr4xnSDxMaL" }),
+    { text: "Hallo Team", language: "de-AT", voiceId: "EXAVITQu4vr4xnSDxMaL" },
+  );
+  assert.deepEqual(
+    voiceRequestPayload("Status update", { language: "en-GB" }),
+    { text: "Status update", language: "en-GB" },
+  );
 });
