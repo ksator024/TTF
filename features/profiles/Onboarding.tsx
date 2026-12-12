@@ -1,6 +1,6 @@
 "use client";
 // profiles · Onboarding: Anmelden oder Profil anlegen in 4 Schritten
-// (Barrieren → Sprache → Medium-Quiz → Stimmenprofil). Design folgt (#61).
+// (Barrieren → Sprache → Medium-Quiz → Stimmenprofil). Design: #61, Startseite via HomePanel (#95).
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LanguageCode, Profile, Situation } from "@/core/contract";
@@ -14,6 +14,7 @@ import {
   deviceLanguage,
   toProfile,
   wantsVoiceStep,
+  withoutContextFields,
   type Answers,
   type MediumChoice,
 } from "./lib/onboarding";
@@ -61,7 +62,10 @@ export function Onboarding({ onDone }: { onDone?: (p: Profile) => void }) {
     setError(null);
     try {
       const answers = { ...a, voiceId };
-      const p = await createProfile(toProfile(answers));
+      const full = toProfile(answers);
+      // Ohne Migration 0002 kennt Supabase die Kontext-Spalten nicht → ohne sie speichern,
+      // die Angaben bleiben dann nur lokal (savePrefs).
+      const p = await createProfile(full).catch(() => createProfile(withoutContextFields(full)));
       savePrefs(p.id, {
         barriers: answers.barriers,
         languageByContext: answers.languageByContext,
