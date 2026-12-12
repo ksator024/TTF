@@ -7,6 +7,7 @@ import { getDataMode, listIntents, listProfiles, listReplies, onIntent, onLocalR
 import type { StagePanelProps } from "@/core/registry/types";
 import { Button, Chip } from "@/design/ui";
 import { VoicePlayer } from "@/features/output-voice/client/player";
+import { SpeakerIcon } from "@/features/output-voice/SpeakerIcon";
 import { toVoiceRequest } from "@/features/output-voice/speech";
 import { headline, latestByPerson } from "./replies";
 import { getStageResetAt, isAfterReset, onStageReset, setStageResetAt } from "./reset";
@@ -227,7 +228,8 @@ export function StagePanel({ profiles: initialProfiles }: StagePanelProps) {
             aria-pressed={!!voiceSince}
             title="Sprachausgaben am Beamer-Laptop abspielen"
           >
-            {voiceSince ? "🔊 Ton auf Stage: an" : "🔈 Ton auf Stage"}
+            <SpeakerIcon active={!!voiceSince} />
+            {voiceSince ? "Ton auf Stage: an" : "Ton auf Stage"}
           </Button>
           {resetAt && (
             <Button variant="ghost" size="sm" onClick={() => setStageResetAt(null)} title="Ausgeblendeten Verlauf wieder zeigen">
