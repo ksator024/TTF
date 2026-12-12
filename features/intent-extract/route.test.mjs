@@ -204,6 +204,42 @@ test("live: Japanese speech input keeps Japanese topic and summary", async () =>
   console.log("JA_EXTRACT:", intent.topic, "|", intent.summary);
 });
 
+test("live: all three Demo texts extract accurately twice each (#170)", async () => {
+  for (let run = 1; run <= 2; run++) {
+    const d1 = await extract({
+      text: "Morning Tom! The sensor housings from Stuttgart passed TÜV. Delivery is Thursday, 1,200 units. Nothing to do, just FYI.",
+      medium: "text",
+    });
+    assert.equal(d1.kind, "info", `Demo 1 run ${run}: expected info`);
+    assert.match(d1.language, /^en/i);
+    const f1 = [d1.topic, d1.summary, ...d1.context.map((c) => c.value)].join(" ");
+    assert.match(f1, /Stuttgart/i);
+    assert.match(f1, /TÜV|TUV/i);
+    assert.match(f1, /Thursday|Donnerstag/i);
+    assert.match(f1, /1[.,]?200/);
+
+    const d2 = await extract({
+      text: "Hey Tom, quick one: can we sign off the order today? It's about twenty-two grand. Yes or no?",
+      medium: "speech",
+    });
+    assert.equal(d2.kind, "yes_no", `Demo 2 run ${run}: expected yes_no`);
+    assert.match(d2.language, /^en/i);
+    const f2 = [d2.topic, d2.summary, ...d2.context.map((c) => c.value)].join(" ");
+    assert.match(f2, /22[.,]?000|22k|twenty-two grand/i);
+
+    const d3 = await extract({
+      text: "Supplier offers 5% off if we take 2,000 units instead of 1,200. Go for it?",
+      medium: "text",
+    });
+    assert.equal(d3.kind, "yes_no", `Demo 3 run ${run}: expected yes_no`);
+    assert.match(d3.language, /^en/i);
+    const f3 = [d3.topic, d3.summary, ...d3.context.map((c) => c.value)].join(" ");
+    assert.match(f3, /5\s*%/);
+    assert.match(f3, /2[.,]?000/);
+    assert.match(f3, /1[.,]?200/);
+  }
+});
+
 test("reject malformed inputs", async () => {
   for (const body of [null, {}, { ...participants, text:"test", recipientIds:[] },
     { ...participants, text:"test", recipientIds:[participants.senderId] },
