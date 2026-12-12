@@ -1,7 +1,7 @@
 ﻿import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * Env (Werte in `.env.local`, nie committen):
+ * Env (öffentliche Werte stehen in `.env`, lokal überschreibbar per `.env.local`):
  * - NEXT_PUBLIC_SUPABASE_URL
  * - NEXT_PUBLIC_SUPABASE_ANON_KEY
  *
