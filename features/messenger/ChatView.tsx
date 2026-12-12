@@ -1,16 +1,46 @@
 "use client";
 // messenger · Chat (1:1 und Gruppe): Kopf, Verlauf, Eingabe mit Text oder Sprachnachricht.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Intent, Original, Profile, ReplyIntent } from "@/core/contract";
+import type { Intent, Original, Profile, ReplyIntent, Situation } from "@/core/contract";
 import { cx } from "@/design/ui";
 import { inputSpeech, speechErrorMessage } from "@/features/input-speech/input";
 import { Avatar, IncomingIntent, OutgoingIntent, PendingBubble, ReplyBubble } from "./Bubbles";
-import { MIcon } from "./icons";
+import { MIcon, type MIconName } from "./icons";
 import { firstName, intentKey, SITUATION_TEXT, type Conversation } from "./model";
 import { SEED_GROUPS } from "./seed";
 import type { MessengerApi, Pending } from "./useMessenger";
 
 const ROUND = "flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease)] active:scale-[.97]";
+
+const SIT_ICON: Record<Situation, MIconName> = { default: "desk", meeting: "meeting", driving: "move", busy: "busy" };
+
+/** Wer ist gerade wo – live, damit sichtbar ist, warum jede Nachricht anders ankommt. */
+function NowStrip({ me, others }: { me: Profile; others: Profile[] }) {
+  const all = [me, ...others];
+  return (
+    <div role="list" aria-label="Gerade" className="flex gap-2 overflow-x-auto border-b border-line bg-bg px-3.5 py-2 [scrollbar-width:none]">
+      {all.map((p) => {
+        const mine = p.id === me.id;
+        return (
+          <span
+            role="listitem"
+            key={`${p.id}-${p.situation}`}
+            className={cx(
+              "inline-flex h-8 flex-none items-center gap-1.5 rounded-full pl-1.5 pr-3 text-[13px]",
+              mine ? "bg-brand-green text-white" : "bg-accent-soft text-accent",
+            )}
+          >
+            <span className={cx("flex h-6 w-6 items-center justify-center rounded-full", mine ? "bg-white/15 text-brand-dot" : "bg-surface text-accent")}>
+              <MIcon name={SIT_ICON[p.situation]} size={14} />
+            </span>
+            <span className="font-semibold">{mine ? "Du" : firstName(p.name)}</span>
+            <span className={mine ? "text-white/80" : "opacity-80"}>{SITUATION_TEXT[p.situation].label}</span>
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 type Item =
   | { type: "intent"; at: string; intent: Intent }
@@ -177,6 +207,7 @@ export function ChatView({ me, conv, api, onBack }: { me: Profile; conv: Convers
           <span className="truncate text-[13px] text-muted">{subtitle}</span>
         </span>
       </header>
+      <NowStrip me={me} others={others} />
 
       <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3.5 py-3" aria-live="polite">
         {items.length === 0 && (
