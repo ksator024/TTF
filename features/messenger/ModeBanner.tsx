@@ -3,12 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import type { Situation } from "@/core/contract";
 import { MIcon, type MIconName } from "./icons";
-import { MODE } from "./model";
+import { modeInfo } from "./model";
 
 const SIT_ICON: Record<Situation, MIconName> = { default: "desk", meeting: "meeting", driving: "move", busy: "busy" };
 const SHOW_MS = 6000;
 
-export function ModeBanner({ situation }: { situation: Situation }) {
+/** „Modus: Meeting · Ausgabe: Einzeiler · Antwort: Ja/Nein-Tipp“ (#185). */
+export function ModeLine({ info, className }: { info: ReturnType<typeof modeInfo>; className?: string }) {
+  const parts: [string, string][] = [["Modus", info.mode], ["Ausgabe", info.output], ["Antwort", info.input]];
+  return (
+    <span className={`flex flex-wrap gap-x-2 gap-y-0.5 font-medium text-white ${className ?? ""}`}>
+      {parts.map(([k, v], i) => (
+        <span key={k} className="whitespace-nowrap">
+          {i > 0 && <span aria-hidden="true" className="mr-2 text-white/50">·</span>}
+          <span className="font-normal text-brand-dot">{k}:</span> {v}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function ModeBanner({ situation, needs }: { situation: Situation; needs?: readonly string[] }) {
   const prev = useRef<Situation | null>(null);
   const [shown, setShown] = useState<Situation | null>(null);
 
@@ -24,7 +39,7 @@ export function ModeBanner({ situation }: { situation: Situation }) {
   }, [shown]);
 
   if (!shown) return null;
-  const m = MODE[shown];
+  const m = modeInfo(shown, needs);
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[max(env(safe-area-inset-top),12px)]">
       <button
@@ -45,16 +60,14 @@ export function ModeBanner({ situation }: { situation: Situation }) {
           <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-brand-dot text-brand-green">
             <MIcon name={SIT_ICON[shown]} size={28} />
           </span>
-          <span className="text-[28px] font-semibold leading-8 tracking-[-.02em]">{m.activity}</span>
+          <span className="text-[28px] font-semibold leading-8 tracking-[-.02em]">{m.mode}</span>
         </span>
         <span className="mt-3 grid gap-1.5 text-[15px] leading-5">
           <span>
             <span className="text-brand-dot">Erkannt durch</span> {m.source}
             <span className="ml-1.5 rounded-full bg-white/12 px-1.5 py-px text-[11px] text-white/80">Demo-Signal</span>
           </span>
-          <span className="font-medium">
-            <span className="font-normal text-brand-dot">Darum</span> {m.effect}
-          </span>
+          <ModeLine info={m} />
         </span>
         <span aria-hidden="true" className="meant-mode-bar absolute inset-x-0 bottom-0 h-1 origin-left bg-brand-dot/70" />
         <style>{`
