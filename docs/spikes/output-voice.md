@@ -44,7 +44,7 @@ Dann `http://localhost:3456` öffnen. Für das iPhone die angezeigte WLAN-Adress
 
 ## Für die Einbindung (Core, A)
 
-- Next.js bedient Routen nur aus `app/`. Bis die Auto-Discovery steht, braucht es eine Zeile in `app/api/output-voice/route.ts`: `export { POST, runtime } from "@/features/output-voice/api/route";`
+- Mit der Registry (#18) automatisch unter `/api/f/output-voice` (über `feature.ts`). `VoicePlayer` nutzt diesen Pfad standardmäßig.
 - `outputVoice` aus `features/output-voice/adapter.ts` in die Output-Registry aufnehmen.
 - ENV: `ELEVENLABS_API_KEY` (steht schon in `.env.example`), optional `ELEVENLABS_DEFAULT_VOICE_ID`.
 - `adapter.render()` ist ein Platzhalter, bis `render-message` (#31) steht; danach kommt das Rendering von dort, `toVoiceRequest` bleibt gleich.

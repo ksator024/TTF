@@ -122,7 +122,7 @@ export async function transcribe(
   audio: Blob,
   opts: { endpoint?: string; language?: string; signal?: AbortSignal } = {},
 ): Promise<Transcription> {
-  const endpoint = opts.endpoint ?? "/api/input-speech";
+  const endpoint = opts.endpoint ?? "/api/f/input-speech";
   const url = opts.language ? `${endpoint}?language=${encodeURIComponent(opts.language)}` : endpoint;
   const res = await fetch(url, {
     method: "POST",

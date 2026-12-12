@@ -30,7 +30,7 @@ export class VoicePlayer {
   private isUnlocked = false;
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(endpoint: string = "/api/output-voice") {
+  constructor(endpoint: string = "/api/f/output-voice") {
     this.endpoint = endpoint;
   }
 

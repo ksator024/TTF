@@ -28,7 +28,8 @@ Sprache → Text auf Laptop-Chrome und iPhone-Safari, für Absender und Antworte
 | Datei | Inhalt |
 |---|---|
 | `server/stt.ts` | ElevenLabs-Aufruf, `handleTranscribeRequest(Request)` |
-| `api/route.ts` | Next.js Route Handler (`POST`) |
+| `feature.ts` | Registry-Manifest → `POST /api/f/input-speech` |
+| `api/route.ts` | Route Handler (`POST`), falls ohne Registry eingebunden |
 | `client/recorder.ts` | `SpeechRecorder` (start/stop/done/cancel), `transcribe()`, `isRecordingSupported()` |
 | `adapter.ts` | `createSpeechInput()` → `InputAdapter` (`usage: intent + reply`) mit zusätzlichem `stop()` |
 | `SpeechInputField.tsx` | Fertiges Eingabefeld: Textfeld + 🎤, liefert `InputResult` an `onSubmit` – für `compose` und Antworten |
@@ -64,6 +65,6 @@ Dann die angezeigte `https://…:3457`-Adresse auf dem iPhone öffnen, Warnung �
 
 ## Für die Einbindung (Core, A)
 
-- `app/api/input-speech/route.ts`: `export { POST, runtime } from "@/features/input-speech/api/route";`
+- Mit der Registry (#18) automatisch unter `/api/f/input-speech` (über `feature.ts`). `SpeechInputField` nutzt diesen Pfad standardmäßig.
 - `createSpeechInput()` in die Input-Registry aufnehmen; `SpeechInputField` kann `compose` und die Antwort-Ansicht direkt nutzen.
 - ENV: `ELEVENLABS_API_KEY` (wie output-voice).

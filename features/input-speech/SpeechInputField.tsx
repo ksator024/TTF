@@ -9,7 +9,8 @@ import { SpeechRecorder, isRecordingSupported, transcribe } from "./client/recor
 type Phase = "idle" | "recording" | "transcribing";
 
 type Props = {
-  onSubmit: (result: InputResult) => void;
+  /** `false` zurückgeben (auch als Promise), wenn das Senden scheiterte → Text bleibt im Feld. */
+  onSubmit: (result: InputResult) => void | boolean | Promise<void | boolean>;
   /** Sprache des Sprechers, verbessert die Erkennung; leer = automatisch. */
   language?: LanguageCode;
   placeholder?: string;
@@ -27,7 +28,9 @@ const ERRORS: Record<string, string> = {
 export function SpeechInputField({ onSubmit, language, placeholder, submitLabel = "Senden", endpoint }: Props) {
   const recorderRef = useRef<SpeechRecorder | null>(null);
   const audioRef = useRef<Blob | null>(null);
+  const audioUrlRef = useRef<string | undefined>(undefined);
   const [text, setText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
@@ -58,6 +61,7 @@ export function SpeechInputField({ onSubmit, language, placeholder, submitLabel 
       const { audio } = await recorder.done();
       setPhase("transcribing");
       audioRef.current = audio; // erst beim Senden hochladen
+      audioUrlRef.current = undefined;
       const result = await transcribe(audio, { endpoint, language });
       setText((prev) => (prev.trim() ? `${prev.trim()} ${result.text}` : result.text));
     } catch (err) {
@@ -75,12 +79,22 @@ export function SpeechInputField({ onSubmit, language, placeholder, submitLabel 
 
   const submit = async () => {
     const value = text.trim();
-    if (!value) return;
-    // Original sichern; scheitert der Upload, geht die Nachricht trotzdem raus.
-    const audioUrl = audioRef.current ? await uploadAudio(audioRef.current).catch(() => undefined) : undefined;
-    onSubmit({ original: { text: value, audioUrl, medium: audioUrl ? "speech" : "text", language } });
-    setText("");
-    audioRef.current = null;
+    if (!value || submitting) return;
+    setSubmitting(true);
+    try {
+      // Original sichern (nur einmal, auch bei erneutem Versuch); scheitert der Upload, geht die Nachricht trotzdem raus.
+      if (audioRef.current && !audioUrlRef.current) {
+        audioUrlRef.current = await uploadAudio(audioRef.current).catch(() => undefined);
+      }
+      const audioUrl = audioUrlRef.current;
+      const ok = await onSubmit({ original: { text: value, audioUrl, medium: audioUrl ? "speech" : "text", language } });
+      if (ok === false) return; // Text bleibt stehen → nochmal senden
+      setText("");
+      audioRef.current = null;
+      audioUrlRef.current = undefined;
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -117,7 +131,7 @@ export function SpeechInputField({ onSubmit, language, placeholder, submitLabel 
         <button
           type="button"
           onClick={submit}
-          disabled={!text.trim() || phase !== "idle"}
+          disabled={!text.trim() || phase !== "idle" || submitting}
           className="rounded-md bg-accent px-4 py-2 text-on-accent disabled:opacity-50"
         >
           {submitLabel}
