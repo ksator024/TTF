@@ -166,6 +166,31 @@ test("live: prices, decimals, percentage and negative temperature", async () => 
   assert.match(facts, /-3|−3/);
 });
 
+test("live: open W-questions are classified as info instead of yes_no", async () => {
+  const deWhy = await extract({
+    text: "Warum liegen die Kündigungspapiere noch nicht auf meinem Tisch?",
+    medium: "text",
+  });
+  assert.equal(deWhy.kind, "info");
+  assert.equal(deWhy.options, undefined);
+  console.log("W_QUESTION_DE:", deWhy.kind, deWhy.summary);
+
+  const deWhen = await extract({
+    text: "Wann kommt die neue Lieferung im Lager an?",
+    medium: "text",
+  });
+  assert.equal(deWhen.kind, "info");
+  assert.equal(deWhen.options, undefined);
+
+  const enWhy = await extract({
+    text: "Why hasn't the client signed the contract yet?",
+    medium: "text",
+  });
+  assert.equal(enWhy.kind, "info");
+  assert.equal(enWhy.options, undefined);
+  assert.match(enWhy.language, /^en/i);
+});
+
 test("reject malformed inputs", async () => {
   for (const body of [null, {}, { ...participants, text:"test", recipientIds:[] },
     { ...participants, text:"test", recipientIds:[participants.senderId] },
