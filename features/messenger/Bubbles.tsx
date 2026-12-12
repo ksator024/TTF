@@ -7,7 +7,7 @@ import { cx } from "@/design/ui";
 import { GestureReply } from "@/features/input-gesture/GestureReply";
 import { toVoiceRequest } from "@/features/output-voice/speech";
 import { MIcon } from "./icons";
-import { firstName, initials, replyText, time } from "./model";
+import { firstName, initials, localizeActions, replyText, time } from "./model";
 import { playVoice, stopVoice, unlockVoice, voiceUnlocked } from "./voice";
 import type { MessengerApi, Pending, Shown } from "./useMessenger";
 
@@ -329,7 +329,7 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
 
   const rendering: Shown =
     state.status === "ready"
-      ? state.rendering
+      ? { ...state.rendering, actions: localizeActions(state.rendering.actions, me.language) }
       : {
           intentId: intent.id,
           profileId: me.id,
