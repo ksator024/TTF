@@ -16,8 +16,10 @@ const FAKE_PER_KEY = 3; // Fabio: Zeichen pro Tastendruck
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const ANSWER_DELAY = 3000;
 const NEXT_DELAY = 3000;
-const PHONE = { w: 390, h: 844 };
-const SMALL = 0.95; // Franz im Verhältnis zu Fabio (per ?franz=0.6 … 1 änderbar)
+// Kürzeres Display für die Projektion: größere Schrift bei gleicher Chat-Breite.
+const PHONE = { w: 390, h: 660 };
+const PHONE_GAP = 48;
+const SMALL = 0.95; // Franz im Verhältnis zu Fabio (per ?franz=0.4 … 1 änderbar)
 
 type Ids = { from: string; to: string; voice: string | null; small: number; slide: string };
 
@@ -78,6 +80,7 @@ export function DemoRegie() {
   const [slide, setSlide] = useState(false);
   const [slideOk, setSlideOk] = useState(true);
   const [scale, setScale] = useState(1);
+  const stage = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLIFrameElement>(null); // Fabio
   const side = useRef<HTMLIFrameElement>(null); // Franz
   const sceneRef = useRef(scene);
@@ -97,15 +100,17 @@ export function DemoRegie() {
     return () => clearTimeout(t);
   }, []);
 
-  // Fabio so groß wie möglich, Franz kleiner daneben.
+  // Nur die freie Fläche unter der Regie messen, auch wenn die Kopfzeile umbricht.
   const small = ids?.small ?? SMALL;
   useEffect(() => {
-    const fit = () =>
-      setScale(Math.max(0.5, Math.min((window.innerHeight - 165) / PHONE.h, (window.innerWidth - 120) / (PHONE.w * (1 + small)))));
-    fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, [small]);
+    if (!stage.current) return;
+    const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      const byWidth = (width - PHONE_GAP) / (PHONE.w * (1 + small));
+      setScale(Math.max(0, Math.min(height / PHONE.h, byWidth)));
+    });
+    observer.observe(stage.current);
+    return () => observer.disconnect();
+  }, [ids, small]);
 
   /* ---------- Franz fügt die Nachricht ein und sendet ---------- */
   const franzSends = useCallback(async (i: number) => {
@@ -335,11 +340,11 @@ export function DemoRegie() {
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-bg text-ink">
-      <header className="flex h-[84px] flex-none items-center gap-4 border-b border-line bg-surface px-8">
-        <span className="font-brand text-[34px] font-bold tracking-[-.02em]">
+      <header className="flex min-h-16 flex-none flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-surface px-4 py-1 xl:gap-x-4">
+        <span className="font-brand text-[28px] font-bold tracking-[-.02em] xl:text-[34px]">
           meant<span className="text-accent">.</span>
         </span>
-        <ol className="ml-6 flex gap-3" aria-label="Szenen">
+        <ol className="flex flex-wrap gap-2 text-base xl:ml-6 xl:text-[19px]" aria-label="Szenen">
           {SCENES.map((s, i) => (
             <li key={s.situation}>
               <button
@@ -347,7 +352,7 @@ export function DemoRegie() {
                 onClick={() => void goto(i)}
                 aria-current={i === scene ? "step" : undefined}
                 className={
-                  "flex h-12 items-center gap-2.5 rounded-full pl-1.5 pr-5 text-[19px] font-semibold transition-colors duration-[var(--dur-base)] " +
+                  "flex h-12 items-center gap-1.5 rounded-full pl-1.5 pr-3 font-semibold transition-colors duration-[var(--dur-base)] xl:gap-2.5 xl:pr-5 " +
                   (i === scene ? "bg-brand-green text-white" : i < scene ? "bg-accent-soft text-accent" : "bg-surface-2 text-muted")
                 }
               >
@@ -363,7 +368,7 @@ export function DemoRegie() {
               type="button"
               onClick={() => setSlide((v) => !v)}
               aria-pressed={slide}
-              className={"flex h-12 items-center gap-2.5 rounded-full px-5 text-[19px] font-semibold " + (slide ? "bg-brand-green text-white" : "bg-surface-2 text-muted")}
+              className={"flex h-12 items-center gap-1.5 rounded-full px-3 font-semibold xl:gap-2.5 xl:px-5 " + (slide ? "bg-brand-green text-white" : "bg-surface-2 text-muted")}
             >
               {!slide && <MIcon name="play" />}
               {slide ? "Slide aus" : "Slide"}
@@ -389,10 +394,10 @@ export function DemoRegie() {
         </span>
       </header>
 
-      <div className="flex min-h-0 flex-1 items-start justify-center gap-[60px] pt-3">
+      <div ref={stage} className="flex min-h-0 flex-1 items-start justify-center px-4 pb-4 pt-12 2xl:pb-6 2xl:pt-14" style={{ gap: PHONE_GAP }}>
         {phones.map((p) => (
-          <section key={p.id} className="flex flex-col items-center">
-            <h2 className={"mb-2 flex items-center gap-2 font-semibold " + (p.k === 1 ? "text-[24px]" : "text-[20px]")}>
+          <section key={p.id} className="relative flex flex-none flex-col items-center">
+            <h2 className={"absolute bottom-full mb-3 flex items-center gap-2 whitespace-nowrap font-semibold leading-tight 2xl:mb-5 " + (p.k === 1 ? "text-[24px]" : "text-[20px]")}>
               {p.name} <span className="font-normal text-muted">{p.role}</span>
               {p.k !== 1 && scene >= 0 && (
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent">{auto ? "● Autopilot" : "Autopilot aus"}</span>
