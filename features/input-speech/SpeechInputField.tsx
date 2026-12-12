@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { InputResult, LanguageCode } from "@/core/contract";
 import { uploadAudio } from "@/core/data";
+import { speechErrorMessage } from "./adapter";
 import { SpeechRecorder, isRecordingSupported, transcribe } from "./client/recorder";
 
 type Phase = "idle" | "recording" | "transcribing";
@@ -16,16 +17,11 @@ type Props = {
   placeholder?: string;
   submitLabel?: string;
   endpoint?: string;
+  /** `false` blendet das Mikro aus (z. B. Flag aus oder kein Key auf dem Server); das Textfeld bleibt. */
+  speech?: boolean;
 };
 
-const ERRORS: Record<string, string> = {
-  "recording-not-supported": "Mikro hier nicht verfügbar – bitte tippen.",
-  NotAllowedError: "Mikrofon nicht erlaubt – bitte in den Browser-Einstellungen freigeben oder tippen.",
-  "nothing-recognized": "Nichts verstanden – nochmal versuchen oder tippen.",
-  "no-api-key": "Spracherkennung nicht eingerichtet – bitte tippen.",
-};
-
-export function SpeechInputField({ onSubmit, language, placeholder, submitLabel = "Senden", endpoint }: Props) {
+export function SpeechInputField({ onSubmit, language, placeholder, submitLabel = "Senden", endpoint, speech = true }: Props) {
   const recorderRef = useRef<SpeechRecorder | null>(null);
   const audioRef = useRef<Blob | null>(null);
   const audioUrlRef = useRef<string | undefined>(undefined);
@@ -65,8 +61,7 @@ export function SpeechInputField({ onSubmit, language, placeholder, submitLabel 
       const result = await transcribe(audio, { endpoint, language });
       setText((prev) => (prev.trim() ? `${prev.trim()} ${result.text}` : result.text));
     } catch (err) {
-      const key = (err as Error).name === "NotAllowedError" ? "NotAllowedError" : (err as Error).message;
-      if (key !== "cancelled") setError(ERRORS[key] ?? "Spracherkennung fehlgeschlagen – bitte tippen.");
+      setError(speechErrorMessage(err));
     } finally {
       setPhase("idle");
     }
@@ -107,7 +102,7 @@ export function SpeechInputField({ onSubmit, language, placeholder, submitLabel 
           rows={3}
           className="min-h-20 flex-1 rounded-md border border-line bg-surface p-3 text-ink"
         />
-        {micAvailable && (
+        {speech && micAvailable && (
           <button
             type="button"
             onClick={toggleMic}
