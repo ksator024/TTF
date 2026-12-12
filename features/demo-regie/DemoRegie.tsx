@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile } from "@/core/contract";
 import { getProfile, onIntent, onReply, setSituation, updateProfile, upsertProfiles } from "@/core/data";
 import { DEMO_VOICE } from "@/features/messenger/seed";
+import { clearChat } from "./clear";
 import { DEFAULT_SCRIPT, FABIO_LINES, SCENES, SLIDE_SRC, type Scene } from "./script";
 
 const SEND_AFTER = 6500; // Banner bei Fabio erst lesen lassen
@@ -231,6 +232,44 @@ export function DemoRegie() {
     [goto],
   );
 
+  /* ---------- Vorbereiten (beim Laden): Profile, Rollen, Stimme, Chat leeren ---------- */
+  const [ready, setReady] = useState(false);
+  const [opened, setOpened] = useState(0);
+  useEffect(() => {
+    if (!ids) return;
+    let alive = true;
+    (async () => {
+      try {
+        const [a, b] = await Promise.all([getProfile(ids.from), getProfile(ids.to)]);
+        const missing: Profile[] = [];
+        if (!a) missing.push({ id: ids.from, name: "Franz", language: "en", needs: ["text", "audio"], verbosity: "short", situation: "default", voiceId: ids.voice ?? DEMO_VOICE });
+        if (!b) missing.push({ id: ids.to, name: "Fabio", language: "de", needs: ["text"], verbosity: "short", situation: "default" });
+        if (missing.length) await upsertProfiles(missing);
+        // Rollen und Franz' Stimme immer setzen (frühere Stände haben die Profile andersherum angelegt).
+        await Promise.all([
+          updateProfile(ids.from, { language: "en", needs: ["text", "audio"], voiceId: ids.voice ?? DEMO_VOICE, situation: "default" }),
+          updateProfile(ids.to, { language: "de", needs: ["text"], situation: "default" }),
+        ]);
+        const n = await clearChat(ids.from, ids.to);
+        if (alive) setStatus(n ? `Alter Chat geleert (${n} Nachrichten)` : "Chat ist leer");
+      } catch (e) {
+        if (alive) setStatus(`Vorbereiten fehlgeschlagen: ${(e as Error).message}`);
+      } finally {
+        if (alive) setReady(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ids]);
+
+  /** Rahmen geladen → direkt den Chat mit dem Gegenüber öffnen. */
+  const onFrameLoad = async (frame: HTMLIFrameElement | null, otherName: string) => {
+    const ok = await openChat(frame, otherName);
+    if (ok) setOpened((n) => n + 1);
+    else setStatus("Chat nicht automatisch geöffnet – bitte von Hand antippen.");
+  };
+
   /* ---------- Start ---------- */
   const start = async () => {
     if (!ids) return;
@@ -241,35 +280,8 @@ export function DemoRegie() {
     } catch {
       /* egal */
     }
-    try {
-      const [a, b] = await Promise.all([getProfile(ids.from), getProfile(ids.to)]);
-      const missing: Profile[] = [];
-      if (!a) missing.push({ id: ids.from, name: "Franz", language: "en", needs: ["text", "audio"], verbosity: "short", situation: "default", voiceId: ids.voice ?? DEMO_VOICE });
-      if (!b) missing.push({ id: ids.to, name: "Fabio", language: "de", needs: ["text"], verbosity: "short", situation: "default" });
-      if (missing.length) {
-        await upsertProfiles(missing);
-        setStatus(`Profile angelegt: ${missing.map((p) => p.name).join(", ")}`);
-        main.current?.contentWindow?.location.reload();
-        side.current?.contentWindow?.location.reload();
-        await sleep(2500);
-      }
-      // Rollen sicherstellen (falls die Profile aus dem ersten Stand andersherum angelegt wurden).
-      await Promise.all([
-        updateProfile(ids.from, { language: "en", needs: ["text", "audio"], ...(ids.voice ? { voiceId: ids.voice } : {}) }),
-        updateProfile(ids.to, { language: "de", needs: ["text"] }),
-      ]);
-      await setSituation(ids.to, "default");
-      const [pa, pb] = await Promise.all([getProfile(ids.from), getProfile(ids.to)]);
-      const ok1 = await openChat(main.current, pa?.name ?? "Franz");
-      const ok2 = await openChat(side.current, pb?.name ?? "Fabio");
-      if (!ok1 || !ok2) setStatus("Chat nicht automatisch geöffnet – bitte von Hand antippen.");
-      await sleep(1200);
-      await goto(0);
-    } catch (e) {
-      setStatus(`Start fehlgeschlagen: ${(e as Error).message}`);
-    } finally {
-      setBusy(false);
-    }
+    await goto(0);
+    setBusy(false);
   };
 
   /* ---------- Szene fertig? ---------- */
@@ -333,8 +345,8 @@ export function DemoRegie() {
   if (!ids) return null;
   const src = (id: string) => `/app?als=${encodeURIComponent(id)}`;
   const phones = [
-    { ref: main, id: ids.to, name: "Fabio", role: "empfängt", k: 1 },
-    { ref: side, id: ids.from, name: "Franz", role: "sendet", k: small },
+    { ref: main, id: ids.to, name: "Fabio", other: "Franz", role: "empfängt", k: 1 },
+    { ref: side, id: ids.from, name: "Franz", other: "Fabio", role: "sendet", k: small },
   ];
 
   return (
@@ -375,8 +387,8 @@ export function DemoRegie() {
         </ol>
         <span className="ml-auto flex items-center gap-2 text-[14px]">
           {scene < 0 ? (
-            <button type="button" onClick={start} disabled={busy} className="h-11 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
-              {busy ? "Bereitet vor …" : "▶ Demo starten"}
+            <button type="button" onClick={start} disabled={busy || !ready} className="h-11 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
+              {!ready ? "Bereitet vor …" : busy ? "Startet …" : opened < 2 ? "▶ Demo starten (Chats öffnen …)" : "▶ Demo starten"}
             </button>
           ) : (
             <>
@@ -401,14 +413,17 @@ export function DemoRegie() {
               )}
             </h2>
             <div style={{ width: PHONE.w * scale * p.k, height: PHONE.h * scale * p.k }} className="relative">
+              {ready && (
               <iframe
                 ref={p.ref}
                 src={src(p.id)}
+                onLoad={(e) => void onFrameLoad(e.currentTarget, p.other)}
                 title={`Messenger ${p.name}`}
                 allow="autoplay; microphone; camera"
                 style={{ width: PHONE.w, height: PHONE.h, transform: `scale(${scale * p.k})`, transformOrigin: "0 0" }}
                 className="absolute left-0 top-0 overflow-hidden rounded-[36px] bg-bg shadow-card ring-[6px] ring-[#111]"
               />
+              )}
             </div>
           </section>
         ))}
