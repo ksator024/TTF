@@ -52,10 +52,25 @@ async function waitFor<T>(fn: () => T | null | undefined | false, ms = 15000, ev
   return null;
 }
 
+/*
+ * Messenger-Elemente, sprachunabhängig (Deutsch oder Englisch): Eingabe und Senden über die Struktur,
+ * Knöpfe mit Beschriftung über Muster für beide Sprachen.
+ */
+const CHAT_INPUT = 'footer input[enterkeyhint="send"]';
+const SEND_BTN = 'footer form button[type="submit"]';
+const NEW_CHAT = /^(neuer chat|new chat|new message|neue nachricht)$/i;
+const START = /^(starten|start|start chat|open|öffnen)$/i;
+const PAUSE = /^(anhalten|pause|stop)$/i;
+const PLAY_VOICE = /^(sprachnachricht von|voice message from|play voice message)/i;
+
+function buttonByLabel(doc: Document | null | undefined, re: RegExp, scope = "button"): HTMLButtonElement | undefined {
+  return [...(doc?.querySelectorAll<HTMLButtonElement>(scope) ?? [])].filter((b) => re.test(b.getAttribute("aria-label")?.trim() ?? "")).pop();
+}
+
 /** Im Messenger-Rahmen den 1:1-Chat mit `name` öffnen (wie ein Tipp: Neuer Chat → Name → Starten). */
 async function openChat(frame: HTMLIFrameElement | null, name: string): Promise<boolean> {
   const doc = () => frame?.contentDocument ?? null;
-  const plus = await waitFor(() => doc()?.querySelector<HTMLButtonElement>('button[aria-label="Neuer Chat"]'));
+  const plus = await waitFor(() => buttonByLabel(doc(), NEW_CHAT));
   if (!plus) return false;
   plus.click();
   const person = await waitFor(() =>
@@ -66,9 +81,9 @@ async function openChat(frame: HTMLIFrameElement | null, name: string): Promise<
   if (!person) return false;
   person.click();
   await sleep(150);
-  const start = [...(doc()?.querySelectorAll<HTMLButtonElement>('[role="dialog"] button') ?? [])].find((b) => b.textContent?.trim() === "Starten");
+  const start = [...(doc()?.querySelectorAll<HTMLButtonElement>('[role="dialog"] button') ?? [])].find((b) => START.test(b.textContent?.trim() ?? ""));
   start?.click();
-  return !!(await waitFor(() => doc()?.querySelector('input[placeholder="Nachricht"]'), 4000));
+  return !!(await waitFor(() => doc()?.querySelector(CHAT_INPUT), 4000));
 }
 
 export function DemoRegie() {
@@ -121,13 +136,13 @@ export function DemoRegie() {
     const my = ++run.current;
     await sleep(SEND_AFTER + rnd(1500, 3500));
     const doc = side.current?.contentDocument;
-    const input = doc?.querySelector<HTMLInputElement>('input[placeholder="Nachricht"]');
+    const input = doc?.querySelector<HTMLInputElement>(CHAT_INPUT);
     if (!input || my !== run.current || !autoRef.current) return;
     // Text auf einmal einfügen (wie aus der Zwischenablage), kurz stehen lassen, dann senden.
     setInputValue(input, text);
     await sleep(rnd(600, 1200));
     if (my !== run.current) return;
-    const send = await waitFor(() => doc?.querySelector<HTMLButtonElement>('button[aria-label="Senden"]'), 2000);
+    const send = await waitFor(() => doc?.querySelector<HTMLButtonElement>(SEND_BTN), 2000);
     send?.click();
     setStatus("Franz sent");
   }, []);
@@ -141,7 +156,7 @@ export function DemoRegie() {
     let win: Window | null = null;
     const onKey = (e: KeyboardEvent) => {
       const input = e.target as HTMLInputElement | null;
-      if (!input || input.tagName !== "INPUT" || input.placeholder !== "Nachricht") return;
+      if (!input || input.tagName !== "INPUT" || !input.matches(CHAT_INPUT)) return;
       const s = SCENES[sceneRef.current];
       const text = FABIO_LINES[fabioLine.current];
       // Ohne vorbereiteten Text tippt die Tastatur ganz normal.
@@ -289,13 +304,13 @@ export function DemoRegie() {
       if (!s) return;
       if (s.situation === "driving") {
         // Memo muss bei Fabio laufen und fertig sein.
-        const started = await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 8000);
+        const started = await waitFor(() => buttonByLabel(doc(), PAUSE), 8000);
         if (!started) {
-          [...(doc()?.querySelectorAll<HTMLButtonElement>('button[aria-label^="Sprachnachricht von"]') ?? [])].pop()?.click();
+          buttonByLabel(doc(), PLAY_VOICE)?.click();
           setStatus("Voice memo playing");
-          await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 6000);
+          await waitFor(() => buttonByLabel(doc(), PAUSE), 6000);
         }
-        await waitFor(() => !doc()?.querySelector('button[aria-label="Anhalten"]'), 25000, 300);
+        await waitFor(() => !buttonByLabel(doc(), PAUSE), 25000, 300);
         setStatus("Memo done");
         nextAfter(s);
         return;
