@@ -16,7 +16,8 @@ Beamer-Seite **`/demo`** für die Jury-Demo: eine Seite, zwei echte Messenger ne
   ein Platzhalter.
 - **Kopfzeile:** Szenen anklicken = live umschalten. „Autopilot an/aus“ (Franz + Szenenwechsel).
   „Probe: Fabio antwortet selbst“ zum Proben ohne Person.
-- **Start:** „▶ Demo starten“ legt fehlende Profile an bzw. setzt die Rollen (Franz EN mit Klon-Stimme, Fabio DE,
-  Bedarf Text), setzt Fabio auf Schreibtisch, öffnet in beiden Rahmen den Chat und startet Szene 1.
+- **Beim Laden:** legt fehlende Profile an, setzt Rollen und Franz' Klon-Stimme (Franz EN, Fabio DE, Bedarf Text),
+  **löscht den alten 1:1-Chat Franz↔Fabio** (`clear.ts`, Antworten per Cascade) und öffnet in beiden Rahmen direkt den Chat.
+- **Start:** „▶ Demo starten“ gibt den Ton frei und startet Szene 1. Neuer Durchlauf = Seite neu laden.
 - Optionen: `/demo?von=<absender>&an=<empfänger>&stimme=<voiceId>&franz=0.8&slide=<url>`.
 - Steuert die Messenger nur von außen (gleiche Origin), ändert nichts an anderen Features.
