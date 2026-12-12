@@ -16,8 +16,9 @@ Sprachausgabe über ElevenLabs mit Voice-ID aus dem Profil, Ton passend zur Emot
 |---|---|
 | `server/tts.ts` | ElevenLabs-Aufruf, Emotion → Stimmung, Cache, `handleVoiceRequest(Request)` |
 | `api/route.ts` | Next.js Route Handler (`POST`), nutzt `handleVoiceRequest` |
+| `adapter.ts` | `outputVoice: OutputAdapter` (score: Auto 10, Meeting 0, gehörlos 0) + `toVoiceRequest(rendering, sender)` |
 | `client/player.ts` | `VoicePlayer`: `unlock()`, `speak()` mit Warteschlange, Browser-Fallback |
-| `VoiceOutput.tsx` | React-Komponente: Button „Ton aktivieren“, spielt neue Nachrichten automatisch ab |
+| `VoiceOutput.tsx` | React-Komponente `<VoiceOutput rendering sender />`: Button „Ton aktivieren“, spielt neue Renderings automatisch ab |
 | `dev/server.mjs` + `dev/index.html` | Testseite ohne Abhängigkeiten, bis das Next.js-Gerüst steht |
 
 ## Stand der Tests
@@ -26,9 +27,9 @@ Sprachausgabe über ElevenLabs mit Voice-ID aus dem Profil, Ton passend zur Emot
 |---|---|
 | Emotion → Stimmung | ✅ getestet („locker, etwas eilig“ → urgent, „begeistert“ → excited …) |
 | Ohne Key → Browser-Fallback, auch bei Nachricht 5 s nach dem Tippen | ✅ Desktop-Chrome |
-| Echter ElevenLabs-Aufruf (v3 + Flash) | ⏳ noch offen, braucht den Key |
-| Hörbar anderer Ton je Emotion | ⏳ noch offen, braucht den Key |
-| Autoplay auf echtem iPhone | ⏳ noch offen |
+| Echter ElevenLabs-Aufruf mit Key | ✅ Laptop (Testseite) |
+| Autoplay auf echtem iPhone nach einmaligem „Ton aktivieren“ | ✅ iPhone-Safari über Hotspot (Testseite) |
+| In der Next.js-App | ⏳ sobald die Route eingehängt ist (siehe unten) |
 
 ## Selbst testen
 
@@ -43,7 +44,8 @@ Dann `http://localhost:3456` öffnen. Für das iPhone die angezeigte WLAN-Adress
 
 ## Für die Einbindung (Core, A)
 
-- Route unter `/api/output-voice` einhängen (`features/output-voice/api/route.ts`, `runtime = "nodejs"`).
-- ENV: `ELEVENLABS_API_KEY` (Pflicht), `ELEVENLABS_DEFAULT_VOICE_ID` (optional, sonst eine vorgefertigte ElevenLabs-Stimme).
-- Eingang ist die Darstellung aus `render-message`: `text` + `sprache` + Emotion des Intents + `voiceId` aus dem Profil des Absenders. Sobald die gemeinsamen Typen stehen, wird `VoiceRequest` darauf umgestellt.
-- Im Repo fehlt noch eine `.gitignore` mit `.env*` und `node_modules`.
+- Next.js bedient Routen nur aus `app/`. Bis die Auto-Discovery steht, braucht es eine Zeile in `app/api/output-voice/route.ts`: `export { POST, runtime } from "@/features/output-voice/api/route";`
+- `outputVoice` aus `features/output-voice/adapter.ts` in die Output-Registry aufnehmen.
+- ENV: `ELEVENLABS_API_KEY` (steht schon in `.env.example`), optional `ELEVENLABS_DEFAULT_VOICE_ID`.
+- `adapter.render()` ist ein Platzhalter, bis `render-message` (#31) steht; danach kommt das Rendering von dort, `toVoiceRequest` bleibt gleich.
+- Mock-Voice-IDs wie `VOICE_ID_ANNA` sind ungültig → es wird automatisch die Standardstimme genommen. Für die Demo echte Voice-IDs in den Seed eintragen.
