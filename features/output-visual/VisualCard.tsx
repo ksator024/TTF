@@ -1,8 +1,9 @@
 "use client";
 // output-visual · Anzeige: große Kernfrage, Fakten als Icon-Kacheln, große Antwort-Buttons. Wenig Text.
 import { useEffect, useState } from "react";
-import type { Intent, Profile, RenderAction, Rendering, ReplyIntent } from "@/core/contract";
+import type { InputResult, Intent, Profile, RenderAction, Rendering, ReplyIntent } from "@/core/contract";
 import { createReply, getIntent, getProfile } from "@/core/data";
+import { GestureReply } from "@/features/input-gesture/GestureReply";
 import { OriginalView } from "@/features/original-view/OriginalView";
 import { Icon, iconFor } from "./icons";
 
@@ -73,34 +74,40 @@ export function VisualCard({ rendering, profile, intent: given }: Props) {
     };
   }, [given, rendering.intentId]);
 
-  // Optimistisch: Auswahl sofort zeigen, bei Fehler zurücknehmen.
-  const answer = async (a: RenderAction) => {
-    if (!intent || status !== "idle") return;
-    setChosen(a.id);
+  // Optimistisch: Auswahl sofort zeigen, bei Fehler zurücknehmen. true = gesendet.
+  const send = async (input: InputResult & { optionId?: string }, chosenId: string | null): Promise<boolean> => {
+    if (!intent || status !== "idle") return false;
+    setChosen(chosenId);
     setStatus("sending");
     setError(null);
     try {
       const res = await fetch("/api/f/reply-intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          intent,
-          fromId: profile.id,
-          original: { text: a.label, medium: "button", language: profile.language },
-          answer: a.answer,
-          optionId: a.optionId,
-        }),
+        body: JSON.stringify({ intent, fromId: profile.id, ...input }),
       });
       if (!res.ok) throw new Error(`reply-intent ${res.status}`);
       await createReply((await res.json()) as ReplyIntent);
       setStatus("sent");
+      return true;
     } catch (err) {
       console.warn("[output-visual] Antwort fehlgeschlagen", err);
       setChosen(null);
       setStatus("idle");
       setError(t.failed);
+      return false;
     }
   };
+
+  const answer = (a: RenderAction) =>
+    send(
+      { original: { text: a.label, medium: "button", language: profile.language }, answer: a.answer, optionId: a.optionId },
+      a.id,
+    );
+
+  // Geste (#71): 👍/👎 markieren den passenden Button, ✋ („Später“) geht als Info ohne Button.
+  const answerByGesture = (input: InputResult) =>
+    send(input, rendering.actions.find((a) => a.answer === input.answer)?.id ?? null);
 
   if (!intent) return <Skeleton label={t.loading} />;
 
@@ -196,6 +203,15 @@ export function VisualCard({ rendering, profile, intent: given }: Props) {
             );
           })}
         </div>
+      )}
+
+      {yesNo && status !== "sent" && (
+        <GestureReply
+          language={profile.language}
+          onAnswer={answerByGesture}
+          showButtons={false}
+          disabled={status !== "idle"}
+        />
       )}
 
       <p aria-live="polite" className="-mt-3 min-h-[1.25rem] text-sm">
