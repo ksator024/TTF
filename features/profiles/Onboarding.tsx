@@ -88,7 +88,7 @@ export function Onboarding({ onDone }: { onDone?: (p: Profile) => void }) {
   const pos = steps.indexOf(step);
 
   return (
-    <div className="flex flex-col gap-5 rounded-3xl border border-line bg-surface p-6">
+    <div className="flex flex-col gap-5">
       {pos >= 0 && (
         <p className="text-sm text-muted">
           Schritt {pos + 1} von {steps.length}
@@ -244,7 +244,7 @@ function Start({
           if (name.trim()) onNew(name.trim());
         }}
       >
-        <h2 className="text-2xl font-semibold">Neues Profil anlegen</h2>
+        <h2 className="text-xl font-semibold">Eigenes Profil anlegen</h2>
         <label className="flex flex-col gap-1">
           <span className="text-sm text-muted">Wie sollen dich andere sehen?</span>
           <input
@@ -262,14 +262,15 @@ function Start({
         </div>
       </form>
 
+      <details className="border-t border-line pt-4">
+        <summary className="cursor-pointer text-sm text-muted">Schon ein Profil? Mit Link anmelden</summary>
       <form
-        className="flex flex-col gap-3 border-t border-line pt-5"
+        className="mt-3 flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           void login();
         }}
       >
-        <h2 className="text-lg font-semibold">Schon ein Profil? Anmelden</h2>
         <input
           value={link}
           onChange={(e) => setLink(e.target.value)}
@@ -283,6 +284,7 @@ function Start({
         </div>
         {err && <p className="text-urgent">{err}</p>}
       </form>
+      </details>
     </section>
   );
 }

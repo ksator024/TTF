@@ -124,7 +124,7 @@ export function VoiceStep({
         <div className="flex flex-wrap items-center gap-3">
           {phase === "recording" ? (
             <button type="button" className="rounded-full bg-urgent px-5 py-2 font-medium text-white" onClick={stop}>
-              ⏹ Stopp · {seconds} s
+              Stopp · {seconds} s
             </button>
           ) : (
             <button
@@ -133,7 +133,7 @@ export function VoiceStep({
               disabled={phase === "uploading" || busy}
               onClick={start}
             >
-              🎙 {blob ? "Neu aufnehmen" : "Aufnahme starten"}
+              {blob ? "Neu aufnehmen" : "Aufnahme starten"}
             </button>
           )}
           {url && phase !== "recording" && <audio src={url} controls className="h-10" />}
