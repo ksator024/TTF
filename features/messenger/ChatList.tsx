@@ -216,16 +216,22 @@ export function ChatList({
         <button
           type="button"
           onClick={onSituation}
-          className="flex items-center gap-3 rounded-[16px] border border-line bg-surface px-3.5 py-3 text-left transition-colors duration-[var(--dur-fast)] hover:bg-surface-2"
+          aria-label={`Gerade: ${sit.label}. ${sit.hint}. Ändern`}
+          className="group relative flex items-center gap-3.5 overflow-hidden rounded-[20px] bg-brand-green px-4 py-3.5 text-left text-white shadow-card transition-transform duration-[var(--dur-fast)] ease-[var(--ease)] active:scale-[.99]"
         >
-          <span className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-full bg-accent-soft text-accent">
-            <MIcon name={SIT_ICON[me.situation]} />
+          <span className="relative flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white/12 text-brand-dot">
+            <MIcon name={SIT_ICON[me.situation]} size={22} />
+            <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-brand-dot opacity-70 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-brand-green bg-brand-dot" />
+            </span>
           </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-[15px] font-semibold">{sit.label}</span>
-            <span className="text-[13px] text-muted">{sit.hint}</span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-brand-dot">Gerade</span>
+            <span className="text-[20px] font-semibold leading-6 tracking-[-.01em]">{sit.label}</span>
+            <span className="text-[13px] text-white/80">{sit.hint}</span>
           </span>
-          <MIcon name="chevron" className="text-muted" />
+          <MIcon name="chevron" className="text-white/70" />
         </button>
         <div className="-mx-5 mb-1.5 mt-3.5 flex gap-2 px-5" role="group" aria-label="Filter">
           {([
