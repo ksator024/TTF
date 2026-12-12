@@ -13,32 +13,31 @@ export interface Example {
 export const EXAMPLES: Example[] = [
   {
     id: "mail-delay",
-    label: "Kundenmail (EN, lang)",
+    label: "Kundenmail (EN, lang, mehrere Empfänger)",
     source: "mail",
-    from: "Jonathan Pike · Northwind Outdoor Ltd.",
-    text: `Subject: Order #48213 – delivery delay, please confirm by Friday
+    from: "Jonathan Pike · Northwind Outdoor Ltd. → Lager, Vertrieb, Buchhaltung",
+    text: `From: Jonathan Pike <j.pike@northwind-outdoor.example>
+To: warehouse@, sales@, accounting@
+Subject: RE: RE: FW: Order #48213 – delivery delay, please confirm by Friday
 
-Dear team,
+Dear all,
 
-I hope this email finds you well. I am writing regarding our order #48213 (120 units of the Alpine 2 trekking tent), which was originally scheduled to arrive at our Manchester warehouse last Monday. Unfortunately, we have not yet received the shipment, and our tracking link has not been updated for several days.
+I hope this email finds you well and that you all had a lovely start into December. It was a pleasure meeting some of you at the trade fair in Munich last month – the coffee at your booth was excellent, by the way, and our team is still talking about the new rain-cover prototype.
 
-As you may know, we have a large seasonal promotion starting next week, and these tents are a central part of it. Our marketing materials have already been printed and the campaign has been announced to our customers, so a further delay would put us in a rather difficult position.
+I am writing regarding our order #48213 (120 units of the Alpine 2 trekking tent, colour "forest green"), which was originally scheduled to arrive at our Manchester warehouse last Monday. Unfortunately, we have not yet received the shipment, and the tracking link has not been updated for several days.
 
-Could you please check with your warehouse whether the goods can be dispatched by Thursday at the latest, so that they arrive before the weekend? If a full shipment is not possible, a partial delivery of at least 60 units would already help us a great deal.
+As you may know, we have a large seasonal promotion starting next week, and these tents are a central part of it. Our marketing materials have already been printed, so a further delay would put us in a rather difficult position.
 
-I would be grateful if you could confirm by Friday noon whether this is possible, so that we can plan accordingly with our stores.
+Could you please check whether the goods can be dispatched by Thursday at the latest, so that they arrive before the weekend? If a full shipment is not possible, a partial delivery of at least 60 units would already help us a great deal.
 
-Thank you very much in advance for your help, and kind regards,
+I would be grateful if you could confirm by Friday noon whether this is possible.
+
+Kind regards, and greetings to the whole team – looking forward to seeing you again next year!
 
 Jonathan Pike
-Purchasing Manager, Northwind Outdoor Ltd.`,
-  },
-  {
-    id: "call-supplier",
-    label: "Anruf-Transkript (DE, kurz)",
-    source: "call",
-    from: "Anruf · Spedition Berger",
-    text: `Ja hallo, hier ist die Petra von der Spedition Berger. Ähm, kurz wegen morgen: Unser LKW schafft es erst um halb zwei statt um zehn zu euch an die Rampe, der Fahrer steckt noch in Linz fest. Geht das bei euch auch am Nachmittag? Wär super, wenn mir wer bis heute fünf Bescheid gibt, sonst muss ich umplanen. Danke, ciao!`,
+Purchasing Manager, Northwind Outdoor Ltd.
+Unit 4, Riverside Park, Manchester M17 1AB
+This e-mail and any attachments are confidential. If you are not the intended recipient, please notify the sender and delete this message. Please consider the environment before printing this e-mail.`,
   },
 ];
 

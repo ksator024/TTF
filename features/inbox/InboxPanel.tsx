@@ -8,6 +8,8 @@ import type { RolePanelProps } from "@/core/registry/types";
 import { listProfiles } from "@/core/data";
 import { Button, Chip, MediumBadge, Pane } from "@/design/ui";
 import { EXAMPLES, EXTERNAL_SENDER, type Source } from "./examples";
+import { playVoice, unlockVoice } from "@/features/messenger/voice";
+import { toVoiceRequest } from "@/features/output-voice/speech";
 
 type Shown = Rendering & { isFallback?: boolean };
 type Result = { profile: Profile; status: "loading" | "ready" | "error"; rendering?: Shown };
@@ -51,7 +53,14 @@ export function InboxPanel({ profile }: RolePanelProps) {
   useEffect(() => {
     let alive = true;
     listProfiles()
-      .then((ps) => alive && setOthers(ps.filter((p) => p.id !== profile.id)))
+      .then((ps) => {
+        if (!alive) return;
+        const rest = ps.filter((p) => p.id !== profile.id);
+        setOthers(rest);
+        // Team vorauswählen: Profile mit gleichem Id-Präfix (z. B. Seed-Team).
+        const prefix = profile.id.includes("-") ? profile.id.split("-")[0] + "-" : null;
+        if (prefix) setSelected((xs) => [...new Set([...xs, ...rest.filter((p) => p.id.startsWith(prefix)).map((p) => p.id)])]);
+      })
       .catch((e) => console.warn("[inbox] Profile laden fehlgeschlagen", e));
     return () => {
       alive = false;
@@ -126,7 +135,7 @@ export function InboxPanel({ profile }: RolePanelProps) {
     <Pane title="📥 Eingang" aside={aside} aria-label="Eingang">
       <div className="flex flex-col gap-4">
         <p className="text-sm opacity-70">
-          Eingehende Mail oder Anruf einfügen. Meant erkennt die Absicht und zeigt sie jedem Empfänger in seiner Form
+          Eingehende Mail einfügen. Meant erkennt die Absicht und zeigt sie jedem Empfänger in seiner Form
           und Sprache.
         </p>
 
@@ -145,24 +154,15 @@ export function InboxPanel({ profile }: RolePanelProps) {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm opacity-70">Quelle:</span>
-          {(["mail", "call"] as Source[]).map((s) => (
-            <Chip key={s} onClick={() => setSource(s)} selected={source === s}>
-              {SOURCE_LABEL[s]}
-            </Chip>
-          ))}
-        </div>
-
         <input
           className="rounded-lg border border-black/10 bg-transparent px-3 py-2 text-sm"
-          placeholder={source === "mail" ? "Von (z. B. Kunde)" : "Anrufer"}
+          placeholder="Von (z. B. Kunde)"
           value={from}
           onChange={(e) => setFrom(e.target.value)}
         />
         <textarea
           className="min-h-40 rounded-lg border border-black/10 bg-transparent px-3 py-2 text-sm"
-          placeholder={source === "mail" ? "Mail hier einfügen …" : "Anruf-Transkript hier einfügen …"}
+          placeholder="Mail hier einfügen …"
           value={text}
           maxLength={4000}
           onChange={(e) => setText(e.target.value)}
@@ -223,22 +223,7 @@ export function InboxPanel({ profile }: RolePanelProps) {
                 </div>
                 {status === "loading" && <p className="text-sm opacity-60">Wird aufbereitet …</p>}
                 {status === "error" && <p className="text-sm text-urgent">Darstellung fehlgeschlagen.</p>}
-                {rendering && (
-                  <>
-                    <p className={rendering.length === "short" ? "text-lg font-medium" : "whitespace-pre-line"}>
-                      {rendering.text}
-                    </p>
-                    {rendering.actions.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {rendering.actions.map((a) => (
-                          <Button key={a.id} size="sm" variant="secondary">
-                            {a.label}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
+                {rendering && <Delivered rendering={rendering} intent={intent} />}
               </div>
             ))}
           </div>
@@ -251,6 +236,100 @@ export function InboxPanel({ profile }: RolePanelProps) {
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-bg">
       <div className="mx-auto w-full max-w-3xl p-6">{pane}</div>
+    </div>
+  );
+}
+
+const HOW: Record<string, string> = {
+  "output-voice": "🔊 als Sprachnachricht",
+  "output-visual": "🃏 als Entscheidungskarte",
+  "output-buttons": "⚡ als Kurzzeile mit Knöpfen",
+  "output-chat": "💬 als Nachricht",
+};
+
+/** Wie die Mail bei einem Empfänger ankommt – je nach gewähltem OutputAdapter (gleiche Logik wie im Messenger). */
+function Delivered({ rendering, intent }: { rendering: Shown; intent: Intent | null }) {
+  const [playing, setPlaying] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const actions =
+    rendering.actions.length > 0 ? (
+      <div className="mt-3 flex flex-wrap gap-2">
+        {rendering.actions.map((a) => (
+          <Button key={a.id} size="sm" variant="secondary">
+            {a.label}
+          </Button>
+        ))}
+      </div>
+    ) : null;
+
+  let body;
+  if (rendering.adapterId === "output-voice") {
+    body = (
+      <div className="flex flex-col gap-2">
+        <Button
+          size="sm"
+          onClick={async () => {
+            unlockVoice();
+            setPlaying(true);
+            try {
+              await playVoice(toVoiceRequest(rendering));
+            } finally {
+              setPlaying(false);
+            }
+          }}
+        >
+          {playing ? "🔊 Spielt …" : "▶ Anhören"}
+        </Button>
+        <p lang={rendering.language} className="text-sm opacity-70">
+          „{rendering.text}“
+        </p>
+      </div>
+    );
+  } else if (rendering.adapterId === "output-visual") {
+    body = (
+      <div className="rounded-xl bg-surface-2 p-4">
+        <p lang={rendering.language} className="text-xl font-semibold">
+          {rendering.text}
+        </p>
+        {intent && intent.context.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {intent.context.slice(0, 3).map((c, i) => (
+              <Chip key={i}>
+                {c.icon ?? "•"} {c.value}
+              </Chip>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  } else {
+    body = (
+      <p
+        lang={rendering.language}
+        className={rendering.adapterId === "output-buttons" ? "text-lg font-medium" : "whitespace-pre-line"}
+      >
+        {rendering.text}
+      </p>
+    );
+  }
+
+  return (
+    <div>
+      <p className="mb-2 text-xs opacity-60">{HOW[rendering.adapterId] ?? "als Nachricht"}</p>
+      {body}
+      {actions}
+      {intent && (
+        <div className="mt-2">
+          <button type="button" className="text-xs opacity-60 hover:underline" onClick={() => setShowOriginal((v) => !v)}>
+            {showOriginal ? "Original ausblenden" : "Original-Mail zeigen"}
+          </button>
+          {showOriginal && (
+            <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 p-3 text-xs">
+              {intent.original.text}
+            </pre>
+          )}
+        </div>
+      )}
     </div>
   );
 }
