@@ -213,6 +213,7 @@ export function ChatView({ me, conv, api, onBack }: { me: Profile; conv: Convers
                   mine={it.reply.fromId === me.id}
                   name={api.people.get(it.reply.fromId)?.name}
                   showName={showName}
+                  viewerLanguage={me.language}
                 />
               ) : (
                 <PendingBubble p={it.pending} onRetry={() => void api.send(it.pending.members, it.pending.original, it.pending.tempId)} />

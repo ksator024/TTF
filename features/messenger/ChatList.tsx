@@ -30,7 +30,7 @@ function Preview({ conv, me, api }: { conv: Conversation; me: Profile; api: Mess
   const lastReply = api.replies.filter((r) => last && r.intentId === last.id).at(-1);
   if (lastReply && conv.lastAt === lastReply.createdAt) {
     const who = lastReply.fromId === me.id ? "Du" : firstName(api.people.get(lastReply.fromId)?.name);
-    return <>{`${who}: ${replyText(lastReply, last)}`}</>;
+    return <>{`${who}: ${replyText(lastReply, last, me.language)}`}</>;
   }
   if (!last) return <span className="text-muted">Noch keine Nachrichten</span>;
   if (last.senderId === me.id) return <>{`Du: ${last.original.text}`}</>;
