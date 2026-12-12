@@ -22,7 +22,7 @@ const instructions = {
   visual: "Kurze visuelle Karte mit Kernfrage und durch · getrennten Fakten. Bei vielen Punkten knapp bündeln, jede Zeitangabe nur einmal.",
   speech: "Natürlich vorlesbar, kurze vollständige Sätze, keine Symbole und keine Abkürzungen, höchstens 650 Zeichen. Alle Punkte aus context knapp einbauen, nicht nur summary wiederholen.",
   text: "Persönliche Chatnachricht mit allen Details, ohne erfundene Anrede.",
-  button: "Extrem knapp, eine Zeile in Stichworten. Etwa: Thema · Tag Uhrzeit · Ort – passt? Keine Buttons im Text. Alle Zahlen und Uhrzeiten (HH:mm) aus context kurz mitnehmen.",
+  button: "Extrem knapp, eine Zeile in Stichworten (bei yes_no z. B. Thema · Tag Uhrzeit · Ort – passt?; bei info nur die Aussage/Frage ohne – passt?). Schreibe niemals Button-Texte wie Ja/Nein, Yes/No oder はい/いいえ in text. Alle Zahlen und Uhrzeiten (HH:mm) aus context kurz mitnehmen.",
 };
 
 const system = `Übersetze und formuliere die strukturierte Nachricht strikt in der Zielsprache language (wenn language != sourceLanguage, darf text nicht in sourceLanguage bleiben). Gib nur JSON zurück:
