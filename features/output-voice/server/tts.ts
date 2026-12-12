@@ -29,6 +29,7 @@ type VoiceSettings = {
   similarity_boost: number;
   style?: number;
   speed?: number;
+  use_speaker_boost?: boolean;
 };
 
 export type SynthResult =
@@ -38,7 +39,9 @@ export type SynthResult =
 const API = "https://api.elevenlabs.io/v1/text-to-speech";
 /** Ausdrucksstarkes Modell: versteht Audio-Tags wie [excited] im Text. */
 const MODEL_EXPRESSIVE = "eleven_v3";
-/** Schnelles, günstiges Modell als zweiter Versuch: Ton nur über voice_settings. */
+/** Studio-Qualitätsmodell als zweiter Versuch: sehr natürlich mehrsprachig, Ton über voice_settings. */
+const MODEL_QUALITY = "eleven_multilingual_v2";
+/** Schnelles, günstiges Modell als dritter Versuch (Notfall-Fallback). */
 const MODEL_FAST = "eleven_flash_v2_5";
 /** Vorgefertigte ElevenLabs-Stimme (Sarah), falls weder Profil noch ENV eine gültige Voice-ID liefern. */
 const BUILTIN_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
@@ -57,17 +60,17 @@ const MOOD_KEYWORDS: Array<[Mood, string[]]> = [
   ["calm", ["locker", "entspannt", "ruhig", "gelassen", "freundlich", "calm", "relaxed", "friendly", "casual"]],
 ];
 
-// v3: Audio-Tag vor dem Text + Stabilität (v3 erlaubt nur 0, 0.5, 1; niedriger = ausdrucksstärker).
-// Flash: kein Tag (würde vorgelesen), stattdessen style/speed/stability.
+// v3: Audio-Tag vor dem Text + Stabilität (0.5 = Natural vermeidet Akzent-Drift/Artefakte; 1 = Robust).
+// Multilingual v2 / Flash: kein Tag (würde vorgelesen), stattdessen style/speed/stability + speaker boost.
 const MOODS: Record<Mood, { tag: string; v3Stability: 0 | 0.5 | 1; fast: VoiceSettings }> = {
-  neutral: { tag: "", v3Stability: 0.5, fast: { stability: 0.5, similarity_boost: 0.75, style: 0, speed: 1 } },
-  calm: { tag: "[calm]", v3Stability: 0.5, fast: { stability: 0.65, similarity_boost: 0.75, style: 0.1, speed: 0.95 } },
-  happy: { tag: "[happy]", v3Stability: 0, fast: { stability: 0.4, similarity_boost: 0.75, style: 0.45, speed: 1.03 } },
-  excited: { tag: "[excited]", v3Stability: 0, fast: { stability: 0.3, similarity_boost: 0.75, style: 0.65, speed: 1.08 } },
-  urgent: { tag: "[urgently]", v3Stability: 0.5, fast: { stability: 0.45, similarity_boost: 0.75, style: 0.4, speed: 1.12 } },
-  serious: { tag: "[serious]", v3Stability: 1, fast: { stability: 0.75, similarity_boost: 0.75, style: 0.1, speed: 0.97 } },
-  sad: { tag: "[sad]", v3Stability: 0, fast: { stability: 0.6, similarity_boost: 0.75, style: 0.35, speed: 0.9 } },
-  annoyed: { tag: "[annoyed]", v3Stability: 0, fast: { stability: 0.4, similarity_boost: 0.75, style: 0.55, speed: 1.05 } },
+  neutral: { tag: "", v3Stability: 0.5, fast: { stability: 0.5, similarity_boost: 0.8, style: 0, speed: 1, use_speaker_boost: true } },
+  calm: { tag: "[calm]", v3Stability: 0.5, fast: { stability: 0.65, similarity_boost: 0.8, style: 0.1, speed: 0.95, use_speaker_boost: true } },
+  happy: { tag: "[happy]", v3Stability: 0.5, fast: { stability: 0.45, similarity_boost: 0.8, style: 0.45, speed: 1.03, use_speaker_boost: true } },
+  excited: { tag: "[excited]", v3Stability: 0.5, fast: { stability: 0.35, similarity_boost: 0.8, style: 0.6, speed: 1.08, use_speaker_boost: true } },
+  urgent: { tag: "[urgently]", v3Stability: 0.5, fast: { stability: 0.45, similarity_boost: 0.8, style: 0.4, speed: 1.12, use_speaker_boost: true } },
+  serious: { tag: "[serious]", v3Stability: 1, fast: { stability: 0.75, similarity_boost: 0.8, style: 0.1, speed: 0.97, use_speaker_boost: true } },
+  sad: { tag: "[sad]", v3Stability: 0.5, fast: { stability: 0.6, similarity_boost: 0.8, style: 0.35, speed: 0.9, use_speaker_boost: true } },
+  annoyed: { tag: "[annoyed]", v3Stability: 0.5, fast: { stability: 0.45, similarity_boost: 0.8, style: 0.5, speed: 1.05, use_speaker_boost: true } },
 };
 
 /** Freie Emotions-Beschreibung → eine von wenigen Stimmungen. */
@@ -125,25 +128,31 @@ export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
   const mood = detectMood(input.emotion);
   const m = MOODS[mood];
 
+  const overrideRaw = process.env.ELEVENLABS_MODEL_ID?.trim();
+  const overrideModel = overrideRaw && /^[a-z0-9_.-]{3,64}$/i.test(overrideRaw) ? overrideRaw : "";
+
   for (const v of voices) {
-    const hit = cache.get(JSON.stringify([v, mood, text]));
+    const hit = cache.get(JSON.stringify([v, mood, overrideModel, text]));
     if (hit) return { ok: true, ...hit };
   }
 
-  const attempts = [
-    {
-      model: MODEL_EXPRESSIVE,
-      body: {
-        text: m.tag ? `${m.tag} ${text}` : text,
-        model_id: MODEL_EXPRESSIVE,
-        voice_settings: { stability: m.v3Stability, similarity_boost: 0.75 },
-      },
-    },
-    {
-      model: MODEL_FAST,
-      body: { text, model_id: MODEL_FAST, voice_settings: m.fast },
-    },
-  ];
+  const makeAttempt = (model: string) =>
+    model === MODEL_EXPRESSIVE
+      ? {
+          model,
+          body: {
+            text: m.tag ? `${m.tag} ${text}` : text,
+            model_id: model,
+            voice_settings: { stability: m.v3Stability, similarity_boost: 0.8 },
+          },
+        }
+      : {
+          model,
+          body: { text, model_id: model, voice_settings: m.fast },
+        };
+
+  const modelOrder = [...new Set([overrideModel, MODEL_EXPRESSIVE, MODEL_QUALITY, MODEL_FAST].filter(Boolean))];
+  const attempts = modelOrder.map(makeAttempt);
 
   let failure = { status: 502, reason: "elevenlabs-unreachable" };
   for (const voiceId of voices) {
@@ -158,7 +167,7 @@ export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
         });
         if (res.ok) {
           const audio = await res.arrayBuffer();
-          const cacheKey = JSON.stringify([voiceId, mood, text]);
+          const cacheKey = JSON.stringify([voiceId, mood, overrideModel, text]);
           if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
           cache.set(cacheKey, { audio, model: attempt.model, mood });
           return { ok: true, audio, model: attempt.model, mood };
