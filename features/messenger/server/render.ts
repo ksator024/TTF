@@ -54,17 +54,25 @@ async function translateFallback(r: Rendering, intent: Intent, profile: Profile)
   if (!shown.isFallback || !shown.text?.trim() || base(shown.language) === base(profile.language)) return r;
   try {
     const { POST } = await import("@/features/original-view/route");
-    const res = await POST(
-      new Request("http://internal/api/f/original-view", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: shown.text, from: shown.language, to: profile.language }),
-      }),
+    const translate = async (text: string): Promise<string | null> => {
+      const res = await POST(
+        new Request("http://internal/api/f/original-view", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, from: shown.language, to: profile.language }),
+        }),
+      );
+      if (!res.ok) return null;
+      const t = (await res.json()) as { translation?: string | null };
+      return t.translation?.trim() || null;
+    };
+    const text = await translate(shown.text);
+    if (!text) return r;
+    // Auswahl-Optionen mitübersetzen (Ja/Nein setzt der Client selbst in der Betrachtersprache).
+    const actions = await Promise.all(
+      r.actions.map(async (a) => (a.answer === "yes" || a.answer === "no" ? a : { ...a, label: (await translate(a.label).catch(() => null)) ?? a.label })),
     );
-    if (!res.ok) return r;
-    const t = (await res.json()) as { translation?: string | null };
-    if (!t.translation?.trim()) return r;
-    return { ...r, text: t.translation.trim(), language: profile.language, isFallback: false } as Rendering;
+    return { ...r, text, actions, language: profile.language, isFallback: false } as Rendering;
   } catch {
     return r;
   }

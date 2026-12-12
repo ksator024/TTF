@@ -125,6 +125,12 @@ const YES_NO: Record<string, [string, string]> = {
   ko: ["네", "아니요"],
 };
 
+/** Ja/Nein-Buttons immer in der Sprache des Betrachters (auch wenn die Darstellung aufs Original zurückfiel). */
+export function localizeActions<T extends { answer: string; label: string }>(actions: T[], viewerLanguage?: string): T[] {
+  const [yes, no] = YES_NO[baseLang(viewerLanguage)] ?? YES_NO.de;
+  return actions.map((a) => (a.answer === "yes" ? { ...a, label: yes } : a.answer === "no" ? { ...a, label: no } : a));
+}
+
 /** Antwort als kurzer Chat-Text in der Sprache des aktuellen Betrachters (z. B. „Ja“ / „はい“ / „Yes“). */
 export function replyText(r: ReplyIntent, intent?: Intent, viewerLanguage?: string): string {
   const viewer = baseLang(viewerLanguage ?? intent?.language) || "de";
