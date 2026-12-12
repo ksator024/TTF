@@ -1,5 +1,5 @@
 "use client";
-// output-voice · Komponente: zeigt einmal „🔊 Ton aktivieren“ und spielt danach jede neue
+// output-voice · Komponente: zeigt einmal „Ton aktivieren“ und spielt danach jede neue
 // Nachricht automatisch ab (iPhone eingeschlossen).
 // Alle VoiceOutput-Instanzen einer Seite teilen sich einen Player (#132): einmal freischalten
 // reicht, Nachrichten laufen nacheinander, und jede wird höchstens einmal automatisch vorgelesen.
@@ -8,6 +8,7 @@ import type { Profile, Rendering } from "@/core/contract";
 import type { PlayResult } from "./client/player";
 import { claimPlayback, notifyUnlock, releasePlayback, sharedPlayer, subscribeUnlock } from "./client/shared";
 import { toVoiceRequest } from "./speech";
+import { SpeakerIcon } from "./SpeakerIcon";
 
 type Props = {
   /** Rendering mit medium "speech" für dieses Profil. */
@@ -63,14 +64,15 @@ export function VoiceOutput({ rendering, sender, endpoint }: Props) {
 
   if (!unlocked) {
     return (
-      <button type="button" onClick={activate} className="rounded-lg bg-blue-600 px-4 py-3 text-white">
-        🔊 Ton aktivieren
+      <button type="button" onClick={activate} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-white">
+        <SpeakerIcon /> Ton aktivieren
       </button>
     );
   }
   return (
-    <p aria-live="polite" className="text-sm opacity-70" title={last?.via === "browser" ? last.reason : undefined}>
-      🔊 Ton an{last?.via === "browser" ? " · Standardstimme (Fallback)" : ""}
+    <p aria-live="polite" className="flex items-center gap-2 text-sm opacity-70" title={last?.via === "browser" ? last.reason : undefined}>
+      <SpeakerIcon className="shrink-0" />
+      <span>Ton an{last?.via === "browser" ? " · Standardstimme (Fallback)" : ""}</span>
     </p>
   );
 }

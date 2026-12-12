@@ -19,7 +19,7 @@
   <h1>output-voice · Test</h1>
   <p class="hint" id="keyinfo">ElevenLabs-Key: wird geprüft …</p>
 
-  <button id="unlock">🔊 Ton aktivieren</button>
+  <button id="unlock">Ton aktivieren</button>
 
   <label for="text">Nachricht (schon für den Empfänger formuliert)</label>
   <textarea id="text" rows="3">Kurze Frage: Passt dir Donnerstag um zehn für das Projektmeeting in Raum 2? Sag bitte bis drei Bescheid.</textarea>
@@ -61,11 +61,11 @@
     const report = (r) => log(`→ ${r.via}${r.model ? " · " + r.model : ""}${r.mood ? " · Stimmung " + r.mood : ""}${r.reason ? " · " + r.reason : ""}`);
 
     fetch("/api/output-voice/status").then((r) => r.json()).then((s) => {
-      $("keyinfo").textContent = s.elevenlabs ? "ElevenLabs-Key: gesetzt ✅" : "ElevenLabs-Key: fehlt – es läuft nur der Browser-Fallback";
+      $("keyinfo").textContent = s.elevenlabs ? "ElevenLabs-Key: gesetzt" : "ElevenLabs-Key: fehlt – es läuft nur der Browser-Fallback";
     });
 
     $("unlock").addEventListener("click", () => {
-      player.unlock().then(() => { $("unlock").textContent = "🔊 Ton ist aktiv"; $("unlock").disabled = true; log("Ton freigeschaltet"); },
+      player.unlock().then(() => { $("unlock").textContent = "Ton ist aktiv"; $("unlock").disabled = true; log("Ton freigeschaltet"); },
                            (e) => log(`Freischalten fehlgeschlagen: ${e.name || e}`));
     });
     $("now").addEventListener("click", () => { log("spiele …"); player.speak(request()).then(report); });
