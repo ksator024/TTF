@@ -2,8 +2,9 @@
 // messenger · Blasen: eingehend (je nach Darstellung Zeile+Antworten, Sprachnachricht, Entscheidungskarte, Text),
 // ausgehend (mit Nachricht-Info „So kam es an“), Antworten.
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Intent, Profile, RenderAction, ReplyIntent } from "@/core/contract";
+import type { InputResult, Intent, Profile, RenderAction, ReplyIntent } from "@/core/contract";
 import { cx } from "@/design/ui";
+import { GestureReply } from "@/features/input-gesture/GestureReply";
 import { toVoiceRequest } from "@/features/output-voice/speech";
 import { MIcon } from "./icons";
 import { firstName, initials, replyText, time } from "./model";
@@ -295,6 +296,26 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
     answer(intent, a).catch(() => setError(true));
   };
 
+  // Geste (#158): 👍/👎 → passender Button der Karte, ✋ → „Später“ als Rückfrage (info). Wie ein Button-Klick.
+  const gesture = async (input: InputResult): Promise<boolean> => {
+    const en = /^en\b/i.test(me.language);
+    const action: RenderAction | undefined =
+      input.answer === "info"
+        ? { id: "a-gesture-later", label: en ? "✋ Later" : "✋ Später", answer: "info" }
+        : state?.status === "ready"
+          ? state.rendering.actions.find((a) => a.answer === input.answer)
+          : undefined;
+    if (!action) return false;
+    setError(false);
+    try {
+      await answer(intent, action);
+      return true;
+    } catch {
+      setError(true);
+      return false;
+    }
+  };
+
   const name = showName ? <span className="mb-1 ml-3 block text-[12px] font-semibold text-accent">{firstName(sender?.name)}</span> : null;
 
   if (!state || state.status === "loading") {
@@ -357,6 +378,9 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
           ) : rendering.actions.length ? (
             <Actions actions={rendering.actions} onPick={pick} />
           ) : null}
+          {!mine && rendering.actions.some((a) => a.answer === "yes") && (
+            <GestureReply language={me.language} onAnswer={gesture} showButtons={false} />
+          )}
           {failed}
           <span className="-mt-1 flex items-center justify-end gap-1 text-[11px] text-muted">
             <button type="button" onClick={() => setShowOriginal((v) => !v)} aria-expanded={showOriginal} className="hover:underline">
