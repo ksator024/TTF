@@ -8,7 +8,7 @@
     body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 1.5rem auto; padding: 0 1rem; }
     textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
     label { display: block; margin-top: .9rem; font-weight: 600; }
-    #mic { width: 5rem; height: 5rem; border-radius: 50%; border: 0; font-size: 2rem; background: #1F5C4A; color: #fff; display: block; margin: 1rem auto; }
+    #mic { width: 5rem; height: 5rem; border-radius: 50%; border: 0; font: inherit; background: #1F5C4A; color: #fff; display: block; margin: 1rem auto; }
     #mic.rec { background: #A8402A; }
     #mic:disabled { opacity: .5; }
     #state { text-align: center; color: #555; min-height: 1.5rem; }
@@ -28,7 +28,7 @@
     <option value="en">Englisch</option>
   </select>
 
-  <button id="mic" aria-label="Spracheingabe">🎤</button>
+  <button id="mic" aria-describedby="state">Start</button>
   <p id="state">Antippen, sprechen, nochmal antippen.</p>
 
   <label for="text">Erkannter Text (Fallback: einfach tippen)</label>
@@ -48,8 +48,8 @@
 
     fetch("/api/input-speech/status").then((r) => r.json()).then((s) => {
       $("env").textContent = [
-        s.elevenlabs ? "ElevenLabs-Key: gesetzt ✅" : "ElevenLabs-Key: fehlt ❌",
-        isRecordingSupported() ? "Mikro: verfügbar ✅" : `Mikro: nicht verfügbar ❌${window.isSecureContext ? "" : " (kein HTTPS)"}`,
+        s.elevenlabs ? "ElevenLabs-Key: gesetzt" : "ElevenLabs-Key: fehlt",
+        isRecordingSupported() ? "Mikro: verfügbar" : `Mikro: nicht verfügbar${window.isSecureContext ? "" : " (kein HTTPS)"}`,
       ].join(" · ");
       if (!isRecordingSupported()) $("mic").disabled = true;
     });
@@ -58,7 +58,7 @@
       if (rec.recording) { rec.stop().catch(() => {}); return; }
       try {
         await rec.start();
-        $("mic").classList.add("rec"); $("mic").textContent = "■";
+        $("mic").classList.add("rec"); $("mic").textContent = "Stopp";
         const t0 = Date.now();
         timer = setInterval(() => { $("state").textContent = `Aufnahme läuft · ${Math.floor((Date.now() - t0) / 1000)}s – nochmal tippen`; }, 250);
         const r = await rec.done();
@@ -77,7 +77,7 @@
         log(`Fehler: ${e.name === "NotAllowedError" ? "Mikrofon nicht erlaubt" : e.message}`);
         $("state").textContent = "Hat nicht geklappt – Textfeld geht immer.";
       } finally {
-        $("mic").classList.remove("rec"); $("mic").textContent = "🎤"; $("mic").disabled = !isRecordingSupported();
+        $("mic").classList.remove("rec"); $("mic").textContent = "Start"; $("mic").disabled = !isRecordingSupported();
       }
     });
   </script>
