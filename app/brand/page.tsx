@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AppIcon, Wordmark } from "@/design/brand";
+import { Button, Chip, Skeleton } from "@/design/ui";
+import { Components } from "./Components";
 
 export const metadata: Metadata = { title: "Brand · meant" };
 
@@ -77,18 +79,19 @@ export default function BrandPage() {
 
       <section className="flex flex-col gap-4 rounded-xl bg-surface p-8 shadow-card">
         <Label>Zustände</Label>
-        <button className="rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-opacity duration-[var(--dur-fast)] ease-brand hover:opacity-90">
-          Senden
-        </button>
-        <button className="rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors duration-[var(--dur-fast)] ease-brand hover:bg-surface-2">
-          Später
-        </button>
+        <Button>Senden</Button>
+        <Button variant="secondary">Später</Button>
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-accent-soft px-3 py-1 text-[13px] font-semibold text-accent">So verstanden</span>
-          <span className="rounded-full bg-urgent-soft px-3 py-1 text-[13px] font-semibold text-urgent">Dringend</span>
+          <Chip tone="accent">So verstanden</Chip>
+          <Chip tone="urgent">Dringend</Chip>
         </div>
-        <div className="h-10 animate-pulse rounded-md bg-surface-2 motion-reduce:animate-none" aria-label="Lädt" />
+        <Skeleton className="h-10" />
         <p className="text-xs text-muted">Fokus-Ring: Tab drücken. Motion 160–240 ms, aus bei „Bewegung reduzieren“.</p>
+      </section>
+
+      <section className="flex flex-col gap-4 lg:col-span-3" aria-label="Komponenten">
+        <Label>Basis-Komponenten · import aus @/design/ui</Label>
+        <Components />
       </section>
     </main>
   );
