@@ -76,12 +76,21 @@ export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> 
  * In der Demo wird die Situation von Hand gesetzt; `source` ist das Signal,
  * das die echte App dafür nutzen würde (als Demo-Signal gekennzeichnet).
  */
-export const MODE: Record<Situation, { activity: string; source: string; effect: string }> = {
-  default: { activity: "Am Schreibtisch", source: "Laptop aktiv, kein Termin", effect: "Nachrichten kommen ganz normal" },
-  meeting: { activity: "Im Meeting", source: "Kalender: Termin läuft", effect: "Neues kommt als eine Zeile mit Ja/Nein" },
-  driving: { activity: "Unterwegs", source: "Bewegungssensor: Fahrt erkannt", effect: "Neues kommt als Sprachnachricht" },
-  busy: { activity: "Sport 🚴", source: "Uhr: Puls und Bewegung", effect: "Große Karte, Antwort per Geste" },
+export const MODE: Record<Situation, { activity: string; source: string; output: string; input: string }> = {
+  default: { activity: "Normal", source: "Laptop aktiv, kein Termin", output: "Text", input: "Tippen" },
+  meeting: { activity: "Meeting", source: "Kalender: Termin läuft", output: "Einzeiler", input: "Ja/Nein-Tipp" },
+  driving: { activity: "Auto", source: "Bewegungssensor: Fahrt erkannt", output: "Audio", input: "Sprache" },
+  busy: { activity: "Sport 🚴", source: "Uhr: Puls und Bewegung", output: "Karte", input: "Geste" },
 };
+
+const OUTPUT_BY_NEED: Record<string, string> = { text: "Text", audio: "Audio", visual: "Karte" };
+
+/** Modus · Ausgabe · Antwort für die Anzeige. In „Normal“ gilt das selbst gewählte Medium (needs[0]). */
+export function modeInfo(situation: Situation, needs?: readonly string[]) {
+  const m = MODE[situation];
+  const output = situation === "default" ? (OUTPUT_BY_NEED[needs?.[0] ?? ""] ?? m.output) : m.output;
+  return { mode: m.activity, output, input: m.input, source: m.source };
+}
 
 const baseLang = (l?: string) => (l ?? "").split("-")[0].toLowerCase();
 

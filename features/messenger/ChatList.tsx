@@ -7,7 +7,8 @@ import { cx } from "@/design/ui";
 import { changeSituation } from "@/features/situation/seed";
 import { Avatar } from "./Bubbles";
 import { MIcon, type MIconName } from "./icons";
-import { firstName, MODE, replyText, SITUATION_TEXT, time, type Conversation } from "./model";
+import { ModeLine } from "./ModeBanner";
+import { firstName, modeInfo, replyText, SITUATION_TEXT, time, type Conversation } from "./model";
 import type { MessengerApi } from "./useMessenger";
 
 const ROUND = "flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease)] active:scale-[.97]";
@@ -250,6 +251,7 @@ export function ChatList({
   const openCount = withOpen.filter((x) => x.open.length).length;
   const shown = filter === "open" ? withOpen.filter((x) => x.open.length) : withOpen;
   const sit = SITUATION_TEXT[me.situation];
+  const mode = modeInfo(me.situation, me.needs);
 
   // Vorschau in der eigenen Darstellung: letzte eingehende Nachricht je Chat vorbereiten.
   useEffect(() => {
@@ -285,11 +287,9 @@ export function ChatList({
             <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-brand-dot">Gerade</span>
             <span className="text-[20px] font-semibold leading-6 tracking-[-.01em]">{sit.label}</span>
             <span className="mt-1 text-[13px] leading-[18px] text-white/80">
-              <span className="text-brand-dot">Erkannt:</span> {MODE[me.situation].source}
+              <span className="text-brand-dot">Erkannt:</span> {mode.source}
             </span>
-            <span className="text-[13px] font-medium leading-[18px] text-white">
-              <span className="font-normal text-brand-dot">Darum:</span> {MODE[me.situation].effect}
-            </span>
+            <ModeLine info={mode} className="text-[13px] leading-[18px]" />
           </span>
           <MIcon name="chevron" className="text-white/70" />
         </button>

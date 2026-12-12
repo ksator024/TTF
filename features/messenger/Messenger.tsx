@@ -109,7 +109,7 @@ export function Messenger() {
 
   return (
     <main className="flex h-dvh w-full overflow-hidden bg-bg text-ink">
-      <ModeBanner key={me.id} situation={me.situation} />
+      <ModeBanner key={me.id} situation={me.situation} needs={me.needs} />
       <div className={cx("h-full w-full flex-none md:block md:w-[380px] md:border-r md:border-line", active ? "hidden" : "block")}>
         <ChatList
           me={me}
