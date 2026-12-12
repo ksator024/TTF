@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>input-gesture · Test</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 1.5rem auto; padding: 0 1rem; }
+    .stage { position: relative; border-radius: 16px; overflow: hidden; background: #ddd; aspect-ratio: 4/3; }
+    video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .overlay { position: absolute; left: 0; right: 0; bottom: 0; padding: .6rem .9rem; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.65)); font-weight: 600; }
+    #emoji { font-size: 2.2rem; vertical-align: middle; }
+    progress { width: 100%; height: 6px; }
+    button { font: inherit; padding: .7rem 1rem; margin: .8rem .4rem 0 0; border-radius: 999px; border: 1px solid #1F5C4A; background: #fff; color: #1F5C4A; font-weight: 600; }
+    #start { background: #1F5C4A; color: #fff; }
+    #result { font-size: 1.4rem; font-weight: 700; margin-top: 1rem; min-height: 2rem; }
+    #log { margin-top: 1rem; padding: .6rem; background: #111; color: #cfc; font: 13px/1.4 ui-monospace, monospace; min-height: 4rem; white-space: pre-wrap; border-radius: .4rem; }
+    .hint { color: #555; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>input-gesture · Test</h1>
+  <p class="hint" id="env">wird geprüft …</p>
+
+  <div class="stage">
+    <video id="video" muted playsinline></video>
+    <div class="overlay"><span id="emoji">🤚</span> <span id="label">Kamera aus</span><progress id="prog" max="1" value="0"></progress></div>
+  </div>
+
+  <button id="start">📷 Mit Geste antworten</button>
+  <button id="stop">Kamera aus</button>
+  <p class="hint">👍 = Zusage · 👎 = Absage · ✋ = Später. Geste ca. 1 Sekunde halten.</p>
+
+  <div id="result"></div>
+  <div id="log"></div>
+
+  <script type="module">
+    import { GESTURES, GestureWatcher, isCameraSupported, loadRecognizer } from "/gestures.js";
+    const $ = (id) => document.getElementById(id);
+    const log = (m) => { $("log").textContent = `${new Date().toLocaleTimeString()}  ${m}\n` + $("log").textContent; };
+    const watcher = new GestureWatcher($("video"));
+    let abort = null;
+
+    $("env").textContent = isCameraSupported() ? "Kamera: verfügbar ✅" : `Kamera: nicht verfügbar ❌${window.isSecureContext ? "" : " (kein HTTPS)"}`;
+
+    $("start").addEventListener("click", async () => {
+      $("result").textContent = "";
+      abort?.abort(); abort = new AbortController();
+      try {
+        $("label").textContent = "Kamera und Modell laden …";
+        const t0 = performance.now();
+        await watcher.start();
+        log(`bereit in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+        const kind = await watcher.watch((k, p) => {
+          $("emoji").textContent = k ? GESTURES[k].emoji : "🤚";
+          $("label").textContent = k ? `${GESTURES[k].de} – halten` : "Zeig 👍 · 👎 · ✋";
+          $("prog").value = p;
+        }, abort.signal);
+        const g = GESTURES[kind];
+        $("result").textContent = `${g.emoji} ${g.de} → answer: "${g.answer}"`;
+        log(`erkannt: ${kind} → ${g.answer}`);
+      } catch (e) {
+        if (e.name !== "AbortError") log(`Fehler: ${e.name === "NotAllowedError" ? "Kamera nicht erlaubt" : e.message}`);
+      } finally {
+        watcher.stop();
+        $("label").textContent = "Kamera aus"; $("prog").value = 0; $("emoji").textContent = "🤚";
+      }
+    });
+    $("stop").addEventListener("click", () => { abort?.abort(); watcher.stop(); });
+    // Modell schon vorab laden, damit der erste Klick schneller ist.
+    loadRecognizer().then(() => log("Modell geladen"), (e) => log(`Modell-Fehler: ${e.message}`));
+  </script>
+</body>
+</html>
