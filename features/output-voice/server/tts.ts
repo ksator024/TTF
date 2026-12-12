@@ -8,6 +8,8 @@ export type VoiceRequest = {
   text: string;
   /** Voice-ID aus dem Profil des Absenders. Fehlt sie → Standardstimme. */
   voiceId?: string;
+  /** Optionaler Name des Absenders (z. B. "Tom Weber", "Anna") für männlich/weiblich-Stimmwahl. */
+  senderName?: string;
   /** Emotion des Intents, frei formuliert, z. B. „locker, etwas eilig“. */
   emotion?: string;
   /** Sprache des Empfängers (BCP-47, z. B. "de", "en"); nur für den Browser-Fallback nötig. */
@@ -43,8 +45,10 @@ const MODEL_EXPRESSIVE = "eleven_v3";
 const MODEL_QUALITY = "eleven_multilingual_v2";
 /** Schnelles, günstiges Modell als dritter Versuch (Notfall-Fallback). */
 const MODEL_FAST = "eleven_flash_v2_5";
-/** Vorgefertigte ElevenLabs-Stimme (Sarah), falls weder Profil noch ENV eine gültige Voice-ID liefern. */
+/** Vorgefertigte weibliche ElevenLabs-Stimme (Sarah), falls weder Profil noch ENV eine gültige Voice-ID liefern. */
 const BUILTIN_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
+/** Vorgefertigte männliche ElevenLabs-Stimme (George), live verifiziert auf eleven_v3. */
+const BUILTIN_VOICE_MALE = "JBFqnCBsd6RMkjVDRZzb";
 /** Schutz für die Credits: längere Texte werden sauber gekürzt statt abgelehnt. */
 const MAX_CHARS = 1200;
 const CACHE_LIMIT = 50;
@@ -83,19 +87,55 @@ export function detectMood(emotion?: string): Mood {
   return "neutral";
 }
 
+const MALE_FIRST_NAMES = new Set([
+  "ben", "david", "tom", "markus", "fabio", "matteo", "moritz", "milan", "lukas", "luca", "lucas",
+  "max", "maximilian", "alexander", "paul", "leon", "jonas", "felix", "elias", "noah", "julian",
+  "tobias", "stefan", "stephan", "florian", "sebastian", "christian", "thomas", "andreas", "michael",
+  "martin", "peter", "daniel", "simon", "jan", "tim", "niklas", "nicolas", "philipp", "patrick",
+  "marco", "marko", "oliver", "kevin", "johannes", "jakob", "jacob", "anton", "emil", "oskar", "oscar",
+  "liam", "finn", "benjamin", "matthias", "christoph", "dominik", "manuel", "marcel", "dennis",
+  "raphael", "rafael", "gabriel", "samuel", "valentin", "vincent", "roman", "bernhard", "georg",
+  "franz", "karl", "hans", "wolfgang", "klaus", "jurgen", "werner", "harald", "roland", "gerhard",
+  "helmut", "manfred", "robert", "richard", "james", "john", "william", "henry", "george", "charles",
+  "charlie", "jack", "adam", "eric", "erik", "mark", "mike", "chris", "ryan", "matt", "steve", "nick",
+  "sam", "leo", "theo", "hugo", "louis", "arthur", "pierre", "jean", "antoine", "kenji", "hiroshi",
+  "takashi", "taro", "daiki", "ren", "haruto", "sota", "yuto", "ryo", "kaito", "shota", "koji",
+  "masaru", "akira", "soren", "lars", "sven", "nils", "hendrik", "bastian", "fabian", "kilian",
+  "ivan", "dario", "mario", "bruno", "carlos", "diego", "mateo", "miguel", "sergio", "antonio",
+  "jose", "juan", "luis", "pedro", "omar", "ali", "amir", "tariq", "yusuf", "mehmet", "emre", "can",
+]);
+
+/** Erkennt anhand des Vornamens, ob eine männliche oder weibliche Fallback-Stimme passt. */
+export function detectVoiceGender(senderName?: string): "male" | "female" {
+  const first = (senderName ?? "")
+    .trim()
+    .split(/[\s,._-]+/)[0]
+    ?.toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return first && MALE_FIRST_NAMES.has(first) ? "male" : "female";
+}
+
 const unknownVoices = new Set<string>();
 
 /**
- * Stimmen in Versuchsreihenfolge: Profil → ENV-Standard → eingebaute Stimme.
+ * Stimmen in Versuchsreihenfolge: Profil → ENV-Standard → eingebaute Stimme (männlich/weiblich).
  * Nur einfache IDs (die ID landet im URL-Pfad), ohne Duplikate und ohne bereits als unbekannt gemeldete.
  * Die eingebaute Stimme bleibt immer als letzter Versuch drin.
  */
-export function voiceCandidates(fromProfile?: string): string[] {
-  const envDefault = process.env.ELEVENLABS_DEFAULT_VOICE_ID?.trim();
-  const ids = [fromProfile?.trim(), envDefault].filter(
+export function voiceCandidates(fromProfile?: string, senderName?: string): string[] {
+  const gender = detectVoiceGender(senderName);
+  const builtin = gender === "male" ? BUILTIN_VOICE_MALE : BUILTIN_VOICE_ID;
+  const rawProfile = fromProfile?.trim();
+  // Generischen weiblichen Client-Fallback (z. B. aus messenger/voice.ts) bei männlichen Absendern ersetzen.
+  const profileVoice = gender === "male" && rawProfile === BUILTIN_VOICE_ID ? undefined : rawProfile;
+  const envDefault = gender === "male"
+    ? process.env.ELEVENLABS_MALE_VOICE_ID?.trim()
+    : process.env.ELEVENLABS_DEFAULT_VOICE_ID?.trim();
+  const ids = [profileVoice, envDefault].filter(
     (id): id is string => typeof id === "string" && /^[A-Za-z0-9]{10,40}$/.test(id) && !unknownVoices.has(id),
   );
-  return [...new Set([...ids, BUILTIN_VOICE_ID])];
+  return [...new Set([...ids, builtin])];
 }
 
 /** 404 von ElevenLabs heißt nur dann „Stimme gibt es nicht“, wenn die Antwort das auch sagt. */
@@ -124,7 +164,7 @@ export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
   if (!rawText) return { ok: false, status: 400, reason: "empty-text" };
   const text = clipText(rawText, MAX_CHARS);
 
-  const voices = voiceCandidates(input.voiceId);
+  const voices = voiceCandidates(input.voiceId, input.senderName);
   const mood = detectMood(input.emotion);
   const m = MOODS[mood];
 
@@ -178,7 +218,7 @@ export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
         // Voice-ID im Account unbekannt (#119) → nächste Stimme statt zweites Modell mit toter ID.
         // Die eingebaute Stimme wird nie gesperrt, sie ist der letzte Versuch.
         if (isVoiceNotFound(res.status, detail)) {
-          if (voiceId !== BUILTIN_VOICE_ID) unknownVoices.add(voiceId);
+          if (voiceId !== BUILTIN_VOICE_ID && voiceId !== BUILTIN_VOICE_MALE) unknownVoices.add(voiceId);
           voiceNotFound = true;
           break;
         }

@@ -12,6 +12,7 @@
 export type VoiceRequest = {
   text: string;
   voiceId?: string;
+  senderName?: string;
   emotion?: string;
   language?: string;
 };

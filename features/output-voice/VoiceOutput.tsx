@@ -12,8 +12,8 @@ import { toVoiceRequest } from "./speech";
 type Props = {
   /** Rendering mit medium "speech" für dieses Profil. */
   rendering: Rendering | null;
-  /** Absender des Intents – liefert die Voice-ID. */
-  sender?: Pick<Profile, "voiceId">;
+  /** Absender des Intents – liefert Voice-ID und optional den Namen für männlich/weiblich-Fallback. */
+  sender?: Pick<Profile, "voiceId"> & Partial<Pick<Profile, "name">>;
   endpoint?: string;
 };
 
