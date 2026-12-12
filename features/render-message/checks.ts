@@ -116,6 +116,10 @@ export function wrongTargetLanguage(sourceLang: string, targetLang: string, text
   const src = sourceLang.split("-")[0].toLowerCase();
   const dst = targetLang.split("-")[0].toLowerCase();
   if (src === dst) return false;
+  const hasKana = /[\u3040-\u30ff]/.test(text);
+  const hasJa = /[\u3040-\u30ff\u4e00-\u9faf]/.test(text);
+  if (src === "ja" && dst !== "ja" && hasKana) return true;
+  if (dst === "ja" && src !== "ja" && !hasJa) return true;
   if (src === "de" && DE_WEEKDAYS.test(text)) return true;
   if (src === "en" && EN_WEEKDAYS.test(text)) return true;
   if (!((src === "de" && dst === "en") || (src === "en" && dst === "de"))) return false;
@@ -129,9 +133,16 @@ export function wrongTargetLanguage(sourceLang: string, targetLang: string, text
 
 export function consistent(intent: Intent, text: string, target: string) {
   if (wrongTargetLanguage(intent.language, target, text)) return false;
-  if (intent.language.split("-")[0].toLowerCase() !== target.split("-")[0].toLowerCase() &&
-      text.trim().toLowerCase() === intent.summary.trim().toLowerCase()) {
-    return false;
+  const src = intent.language.split("-")[0].toLowerCase();
+  const dst = target.split("-")[0].toLowerCase();
+  if (src !== dst) {
+    const normalizedText = text.trim().toLowerCase();
+    if (normalizedText === intent.original.text.trim().toLowerCase()) return false;
+    const isNonLatinSrc = /^(ja|zh|ko|ar|ru|uk|el|he|hi)$/.test(src);
+    const summaryHasNonLatin = /[\u0370-\u06ff\u0900-\u097f\u3040-\u30ff\u4e00-\u9faf\uac00-\ud7af]/.test(intent.summary);
+    if (normalizedText === intent.summary.trim().toLowerCase() && (!isNonLatinSrc || summaryHasNonLatin)) {
+      return false;
+    }
   }
   const facts = [intent.summary, ...intent.context.map(c => c.value)].join(" ");
   if (!sameNumbers(intent.topic + " " + facts, text)) return false;
