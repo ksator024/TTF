@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mockSender, mockProfiles } from "../../core/mocks/profiles.ts";
 import { mockIntent, mockIntentChoice, mockIntentInfo } from "../../core/mocks/intents.ts";
-import { shouldShowSummary, summarize } from "./summary.ts";
+import { isFatalSpeechError, shouldShowSummary, summarize } from "./summary.ts";
 
 test("one pending row per distinct recipient, before the first reply", () => {
   const intent = { ...mockIntent, recipientIds: [...mockIntent.recipientIds, mockIntent.recipientIds[0]] };
@@ -105,4 +105,12 @@ test("shouldShowSummary shows translated and info replies even for short-verbosi
   const germanYes = { ...translatedYes, original: { text: "passt", medium: "text", language: "de" } };
   assert.equal(shouldShowSummary(germanYes, mockSender, false), false);
   assert.equal(shouldShowSummary(germanYes, { ...mockSender, verbosity: "long" }, false), true);
+});
+
+test("isFatalSpeechError ignores canceled and interrupted utterances", () => {
+  assert.equal(isFatalSpeechError("canceled"), false);
+  assert.equal(isFatalSpeechError("interrupted"), false);
+  assert.equal(isFatalSpeechError("synthesis-failed"), true);
+  assert.equal(isFatalSpeechError("not-allowed"), true);
+  assert.equal(isFatalSpeechError(undefined), true);
 });

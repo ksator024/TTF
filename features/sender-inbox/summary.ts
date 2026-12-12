@@ -1,5 +1,9 @@
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
 
+export function isFatalSpeechError(error?: string): boolean {
+  return error !== "canceled" && error !== "interrupted";
+}
+
 export function shouldShowSummary(reply: ReplyIntent, sender: Profile, compact: boolean): boolean {
   if (!reply.summary?.trim()) return false;
   if (reply.answer === "info") return true;
