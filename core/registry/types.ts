@@ -46,6 +46,11 @@ export interface FeatureManifest {
   RolePanel?: ComponentType<RolePanelProps>;
   /** Eigener Bereich auf `/stage` (z. B. demo-stage). */
   StagePanel?: ComponentType<StagePanelProps>;
+  /**
+   * Eigener Bereich auf der Startseite `/` (z. B. profiles: „Profil anlegen / anmelden“).
+   * Ohne Props – Client-Komponente mit "use client", lädt was sie braucht selbst.
+   */
+  HomePanel?: ComponentType;
   /** API-Routen unter `/api/f/<id>/...`. */
   api?: Partial<Record<HttpMethod, ApiHandler>>;
 }

@@ -3,6 +3,9 @@ import type {
   Emotion,
   Intent,
   IntentKind,
+  LanguageCode,
+  LifeContext,
+  MediumPreference,
   IntentOption,
   Need,
   Original,
@@ -24,6 +27,9 @@ export interface ProfileRow {
   situation: Situation;
   voice_id: string | null;
   avatar: string | null;
+  /** Ab Migration 0002; fehlt in älteren Datenbanken. */
+  language_by_context?: Partial<Record<LifeContext, LanguageCode>> | null;
+  medium_by_situation?: Partial<Record<Situation, MediumPreference>> | null;
   created_at: string;
 }
 
@@ -69,6 +75,8 @@ export function profileFromRow(r: ProfileRow): Profile {
     situation: r.situation,
     voiceId: opt(r.voice_id),
     avatar: opt(r.avatar),
+    languageByContext: r.language_by_context ?? undefined,
+    mediumBySituation: r.medium_by_situation ?? undefined,
   };
 }
 
@@ -82,6 +90,9 @@ export function profileToRow(p: Partial<Profile>): Partial<ProfileRow> {
   if (p.situation !== undefined) row.situation = p.situation;
   if (p.voiceId !== undefined) row.voice_id = p.voiceId;
   if (p.avatar !== undefined) row.avatar = p.avatar;
+  // Nur gesetzt schreiben → ohne Migration 0002 bleiben Inserts ohne diese Felder gültig.
+  if (p.languageByContext !== undefined) row.language_by_context = p.languageByContext;
+  if (p.mediumBySituation !== undefined) row.medium_by_situation = p.mediumBySituation;
   return row;
 }
 
