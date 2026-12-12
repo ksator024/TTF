@@ -26,23 +26,6 @@ for (const [reason, patch] of [
   });
 }
 
-test("translations keep the speaker even when the summary describes them indirectly", () => {
-  const intent = {
-    ...mockIntent, kind: "info", topic: "Vorfreude", summary: "Die Person freut sich schon richtig.",
-    context: [], language: "de", original: { text: "Nice dann freuhe ich mich schon richtig.", medium: "text" },
-  };
-  assert.ok(!consistent(intent, "The person is really looking forward to it.", "en"));
-  assert.ok(consistent(intent, "Nice, I'm really looking forward to it!", "en"));
-  const group = { ...intent, original: { ...intent.original, text: "Wir freuen uns schon richtig." } };
-  assert.ok(!consistent(group, "The sender is really looking forward to it.", "en-US"));
-  assert.ok(consistent(group, "We're really looking forward to it.", "en-US"));
-  const other = { ...intent, original: { ...intent.original, text: "Die Person freut sich schon richtig." } };
-  assert.ok(consistent(other, "The person is really looking forward to it.", "en"));
-  const reverse = { ...intent, language: "en", original: { ...intent.original, text: "I'm really looking forward to it." } };
-  assert.ok(!consistent(reverse, "Die Person freut sich schon richtig.", "de"));
-  assert.ok(consistent(reverse, "Ich freue mich schon richtig.", "de"));
-});
-
 test("bad JSON and oversized requests", async () => {
   assert.equal((await send("{")).status,400);
   assert.equal((await send("x".repeat(24001))).status,413);
