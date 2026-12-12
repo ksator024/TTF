@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>output-voice · Test</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 1.5rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: .9rem; font-weight: 600; }
+    textarea, input, select { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
+    button { font: inherit; padding: .7rem 1rem; margin: .8rem .4rem 0 0; border-radius: .5rem; border: 1px solid #888; background: #f3f3f3; }
+    #unlock { background: #1d76db; color: #fff; border-color: #1d76db; width: 100%; font-size: 1.15rem; }
+    #unlock[disabled] { background: #2e7d32; border-color: #2e7d32; }
+    #log { margin-top: 1rem; padding: .6rem; background: #111; color: #cfc; font: 13px/1.4 ui-monospace, monospace; min-height: 5rem; white-space: pre-wrap; border-radius: .4rem; }
+    .hint { color: #555; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>output-voice · Test</h1>
+  <p class="hint" id="keyinfo">ElevenLabs-Key: wird geprüft …</p>
+
+  <button id="unlock">🔊 Ton aktivieren</button>
+
+  <label for="text">Nachricht (schon für den Empfänger formuliert)</label>
+  <textarea id="text" rows="3">Kurze Frage: Passt dir Donnerstag um zehn für das Projektmeeting in Raum 2? Sag bitte bis drei Bescheid.</textarea>
+
+  <label for="emotion">Emotion des Intents</label>
+  <input id="emotion" list="emotions" value="locker, etwas eilig" />
+  <datalist id="emotions">
+    <option value="neutral"></option>
+    <option value="locker, entspannt"></option>
+    <option value="locker, etwas eilig"></option>
+    <option value="begeistert"></option>
+    <option value="traurig, enttäuscht"></option>
+    <option value="ernst, besorgt"></option>
+    <option value="genervt"></option>
+  </datalist>
+
+  <label for="voice">Voice-ID aus dem Profil (leer = Standardstimme)</label>
+  <input id="voice" placeholder="z. B. eigene geklonte Stimme" />
+
+  <label for="lang">Sprache</label>
+  <select id="lang"><option value="de">Deutsch</option><option value="en">Englisch</option></select>
+
+  <div>
+    <button id="now">Jetzt abspielen</button>
+    <button id="later">Nachricht in 5 s simulieren</button>
+    <button id="browser">Nur Browser-Stimme</button>
+    <button id="stop">Stopp</button>
+  </div>
+  <p class="hint">iPhone-Test: einmal „Ton aktivieren“, dann „Nachricht in 5 s simulieren“ – die Nachricht muss ohne weiteres Tippen abgespielt werden.</p>
+
+  <div id="log"></div>
+
+  <script type="module">
+    import { VoicePlayer } from "/player.js";
+    const $ = (id) => document.getElementById(id);
+    const player = new VoicePlayer("/api/output-voice");
+    const log = (msg) => { $("log").textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + $("log").textContent; };
+    const request = () => ({ text: $("text").value, emotion: $("emotion").value, voiceId: $("voice").value.trim() || undefined, language: $("lang").value });
+    const report = (r) => log(`→ ${r.via}${r.model ? " · " + r.model : ""}${r.mood ? " · Stimmung " + r.mood : ""}${r.reason ? " · " + r.reason : ""}`);
+
+    fetch("/api/output-voice/status").then((r) => r.json()).then((s) => {
+      $("keyinfo").textContent = s.elevenlabs ? "ElevenLabs-Key: gesetzt ✅" : "ElevenLabs-Key: fehlt – es läuft nur der Browser-Fallback";
+    });
+
+    $("unlock").addEventListener("click", () => {
+      player.unlock().then(() => { $("unlock").textContent = "🔊 Ton ist aktiv"; $("unlock").disabled = true; log("Ton freigeschaltet"); },
+                           (e) => log(`Freischalten fehlgeschlagen: ${e.name || e}`));
+    });
+    $("now").addEventListener("click", () => { log("spiele …"); player.speak(request()).then(report); });
+    $("later").addEventListener("click", () => {
+      const req = request(); log("Nachricht kommt in 5 s (nicht tippen) …");
+      setTimeout(() => player.speak(req).then(report), 5000);
+    });
+    $("browser").addEventListener("click", () => player.speakBrowser(request()).then(report));
+    $("stop").addEventListener("click", () => { player.stop(); log("gestoppt"); });
+  </script>
+</body>
+</html>
