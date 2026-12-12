@@ -94,3 +94,27 @@ test("large local data:audio URL is not rejected as 413", async () => {
   const response = await send(JSON.stringify({ intent, profile: null }));
   assert.equal(response.status, 400);
 });
+
+test("live: Japanese button-mode info W-question has no actions and no はい/いいえ suffix", async () => {
+  if (!process.env.DEEPSEEK_API_KEY?.trim()) return;
+  const intent = {
+    ...mockIntent,
+    id: "i-w-question-ja",
+    kind: "info",
+    topic: "Kündigungspapiere",
+    summary: "Warum liegen die Kündigungspapiere noch nicht auf meinem Tisch?",
+    language: "de",
+    context: [],
+    deadline: undefined,
+  };
+  const profile = { ...mockProfileEnglish, id: "p-ja-busy", name: "Aiko", language: "ja", situation: "busy" };
+  const response = await send(JSON.stringify({ intent, profile, situation: "busy" }));
+  assert.equal(response.status, 200);
+  const rendering = await response.json();
+  assert.notEqual(rendering.isFallback, true);
+  assert.equal(rendering.medium, "button");
+  assert.deepEqual(rendering.actions, []);
+  assert.match(rendering.text, /[\u3040-\u30ff\u4e00-\u9faf]/);
+  assert.doesNotMatch(rendering.text, /はい\s*\/\s*いいえ|yes\s*\/\s*no|ja\s*\/\s*nein/i);
+  console.log("JA_INFO_BUTTON_TEXT:", rendering.text);
+});
