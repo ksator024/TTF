@@ -471,6 +471,13 @@ export function DemoRegie() {
               <span className="mt-6 block text-[34px] text-brand-dot">1 sender · 3 situations · 3 media · 0 settings</span>
             </span>
           )}
+          {slide === 1 && (
+            <span className="absolute bottom-6 right-6 rounded-[14px] bg-white p-3 shadow-card">
+              <svg viewBox={`-1 -1 ${QR_SIZE + 2} ${QR_SIZE + 2}`} className="h-[min(16vh,16vw)] w-[min(16vh,16vw)]" shapeRendering="crispEdges" role="img" aria-label={`QR code: ${QR_URL}`}>
+                <path d={QR_PATH} fill="#000" />
+              </svg>
+            </span>
+          )}
         </button>
       )}
 
