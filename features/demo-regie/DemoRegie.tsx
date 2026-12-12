@@ -9,6 +9,7 @@ import { getProfile, onIntent, onReply, setSituation, updateProfile, upsertProfi
 import { MIcon } from "@/features/messenger/icons";
 import { DEMO_VOICE } from "@/features/messenger/seed";
 import { clearChat } from "./clear";
+import { QR_PATH, QR_SIZE, QR_URL } from "./qr";
 import { DEFAULT_SCRIPT, FABIO_LINES, SCENES, SLIDE_SRC, type Scene } from "./script";
 
 const SEND_AFTER = 6500; // Banner bei Fabio erst lesen lassen
@@ -77,7 +78,8 @@ export function DemoRegie() {
   const [autoYes, setAutoYes] = useState(false); // nur zum Proben: Fabio antwortet selbst
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [slide, setSlide] = useState(false);
+  /** 0 = aus, 1 = Schluss-Slide, 2 = QR-Code. */
+  const [slide, setSlide] = useState(0);
   const [slideOk, setSlideOk] = useState(true);
   const [scale, setScale] = useState(1);
   const stage = useRef<HTMLDivElement>(null);
@@ -183,8 +185,12 @@ export function DemoRegie() {
   /* ---------- Schluss-Slide auf Knopfdruck (auch Presenter: PageDown/PageUp, B) ---------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "PageDown" && sceneRef.current >= SCENES.length - 1) setSlide(true);
-      else if (e.key === "PageUp" || e.key === "Escape") setSlide(false);
+      const next = e.key === "PageDown" || e.key === "ArrowRight" || e.key === "ArrowDown";
+      const back = e.key === "PageUp" || e.key === "ArrowLeft" || e.key === "ArrowUp";
+      if (e.key === "Escape") setSlide(0);
+      // Vor: nach der letzten Szene Slide, dann QR. Zurück: QR → Slide → aus.
+      else if (next) setSlide((v) => (v === 0 ? (sceneRef.current >= SCENES.length - 1 ? 1 : 0) : 2));
+      else if (back) setSlide((v) => Math.max(0, v - 1));
     };
     const wins = [window, main.current?.contentWindow, side.current?.contentWindow].filter((w): w is Window => !!w);
     wins.forEach((w) => w.addEventListener("keydown", onKey));
@@ -366,8 +372,8 @@ export function DemoRegie() {
           <li>
             <button
               type="button"
-              onClick={() => setSlide((v) => !v)}
-              aria-pressed={slide}
+              onClick={() => setSlide((v) => (v ? 0 : 1))}
+              aria-pressed={slide > 0}
               className={"flex h-12 items-center gap-1.5 rounded-full px-3 font-semibold xl:gap-2.5 xl:px-5 " + (slide ? "bg-brand-green text-white" : "bg-surface-2 text-muted")}
             >
               {!slide && <MIcon name="play" />}
@@ -420,14 +426,26 @@ export function DemoRegie() {
         ))}
       </div>
 
-      {slide && (
+      {slide > 0 && (
         <button
           type="button"
-          onClick={() => setSlide(false)}
-          aria-label="Slide schließen"
+          onClick={() => setSlide((v) => (v === 1 ? 2 : 0))}
+          aria-label={slide === 1 ? "Weiter zum QR-Code" : "Slide schließen"}
           className="fixed inset-0 z-50 flex items-center justify-center bg-brand-green"
         >
-          {slideOk ? (
+          {slide === 2 ? (
+            <span className="flex flex-col items-center text-white">
+              <span className="rounded-[28px] bg-white p-8">
+                <svg viewBox={`-2 -2 ${QR_SIZE + 4} ${QR_SIZE + 4}`} className="h-[min(56vh,56vw)] w-[min(56vh,56vw)]" shapeRendering="crispEdges" role="img" aria-label={`QR-Code: ${QR_URL}`}>
+                  <path d={QR_PATH} fill="#000" />
+                </svg>
+              </span>
+              <span className="mt-8 block font-brand text-[44px] font-bold leading-none">
+                Probier es aus<span className="text-brand-dot">.</span>
+              </span>
+              <span className="mt-3 block text-[26px] text-brand-dot">{QR_URL.replace("https://", "")}</span>
+            </span>
+          ) : slideOk ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={ids.slide} alt="Schluss-Slide" onError={() => setSlideOk(false)} className="h-full w-full object-contain" />
           ) : (

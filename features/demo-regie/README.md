@@ -10,9 +10,10 @@ Beamer-Seite **`/demo`** für die Jury-Demo: eine Seite, zwei echte Messenger ne
 - **Szenenwechsel:** Auto → weiter, wenn das Memo bei Fabio fertig ist. Meeting → weiter, sobald Fabio geantwortet
   hat. Jeweils 3 s später wird Fabio auf die nächste Situation gesetzt (Banner im Messenger). Nach Sport geht es
   nicht automatisch weiter.
-- **Schluss-Slide:** Knopf „Slide“ oben oder Presenter-Taste PageDown (nach Sport) blendet die Slide ein,
-  PageUp/Escape/Klick blendet sie aus. Bild: `public/demo-slide.png` ablegen oder `?slide=<url>`; fehlt es, kommt
-  ein Platzhalter.
+- **Schluss-Slide + QR:** Knopf „Slide“ oben oder Presenter vor (PageDown/Pfeil rechts/unten, nach Sport) blendet
+  die Slide ein, nochmal vor (oder Klick) zeigt den QR-Code auf https://meant-two.vercel.app. Zurück (PageUp/Pfeil
+  links/oben) geht einen Schritt zurück, Escape blendet alles aus. Bild: `public/demo-slide.png` oder `?slide=<url>`;
+  fehlt es, kommt ein Platzhalter. QR-Pfad vorberechnet in `qr.ts`.
 - **Kopfzeile:** Szenen anklicken = live umschalten. „Autopilot an/aus“ (Franz + Szenenwechsel).
   „Probe: Fabio antwortet selbst“ zum Proben ohne Person.
 - **Beim Laden:** legt fehlende Profile an, setzt Rollen und Franz' Klon-Stimme (Franz DE, Fabio EN, Bedarf Text),
