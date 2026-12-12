@@ -1,7 +1,7 @@
 "use client";
 // profiles · Onboarding: Anmelden oder Profil anlegen in 4 Schritten
 // (Barrieren → Sprache → Medium-Quiz → Stimmenprofil). Design: #61, Startseite via HomePanel (#95).
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { LanguageCode, Profile, Situation } from "@/core/contract";
 import { createProfile, getProfile } from "@/core/data";
@@ -17,6 +17,7 @@ import {
   withoutContextFields,
   type Answers,
   type MediumChoice,
+  type QuizIcon,
 } from "./lib/onboarding";
 import { getMe, idFromInput, profileUrl, savePrefs, setMe } from "./lib/session";
 import { VoiceStep } from "./VoiceStep";
@@ -286,6 +287,67 @@ function Start({
   );
 }
 
+const QUIZ_PATHS: Record<QuizIcon, ReactNode> = {
+  car: (
+    <>
+      <path d="M5 14.5 6.8 9.2A2 2 0 0 1 8.7 8h6.6a2 2 0 0 1 1.9 1.2L19 14.5" />
+      <rect x="3.5" y="13.5" width="17" height="4.5" rx="1.5" />
+      <circle cx="7.5" cy="18.5" r="1.5" />
+      <circle cx="16.5" cy="18.5" r="1.5" />
+    </>
+  ),
+  meeting: (
+    <>
+      <circle cx="9" cy="8.5" r="3" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14a5.5 5.5 0 0 1 3 5" />
+    </>
+  ),
+  desk: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="11.5" rx="2" />
+      <path d="M9 19.5h6M12 16v3.5" />
+    </>
+  ),
+  oneliner: <path d="M13 3.5 5.5 13h5.5l-1 7.5 8.5-9.5H13V3.5Z" />,
+  voice: (
+    <>
+      <path d="M4.5 9.5H8l4.5-4v13L8 14.5H4.5z" />
+      <path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+    </>
+  ),
+  detailed: (
+    <>
+      <path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9.5l-4 3.5V16.5H6.5a2 2 0 0 1-2-2v-8Z" />
+      <path d="M8.5 9.5h7M8.5 12.5h4.5" />
+    </>
+  ),
+  icons: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="9" cy="10" r="1.5" />
+      <path d="M5.5 17.5 10.5 12.5l3 3 2.5-2.5 3.5 4.5" />
+    </>
+  ),
+};
+
+function QuizGlyph({ name }: { name: QuizIcon }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5 shrink-0 text-accent"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {QUIZ_PATHS[name]}
+    </svg>
+  );
+}
+
 function Quiz({
   answers,
   blocked,
@@ -308,8 +370,9 @@ function Quiz({
       <p className="text-muted">Drei kurze Situationen, keine falschen Antworten.</p>
       {QUIZ.map((q) => (
         <fieldset key={q.situation} className="flex flex-col gap-2">
-          <legend className="mb-2 font-medium">
-            {q.icon} {q.scene}
+          <legend className="mb-2 flex items-center gap-2 font-medium">
+            <QuizGlyph name={q.icon} />
+            <span>{q.scene}</span>
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {MEDIUM_CHOICES.filter((m) => !blocked.includes(m.id)).map((m) => {
@@ -319,10 +382,11 @@ function Quiz({
                   key={m.id}
                   type="button"
                   aria-pressed={on}
-                  className={choice(on)}
+                  className={`${choice(on)} flex items-center gap-2.5`}
                   onClick={() => onChange({ ...answers, [q.situation]: m.id })}
                 >
-                  {m.icon} {m.label}
+                  <QuizGlyph name={m.icon} />
+                  <span>{m.label}</span>
                 </button>
               );
             })}
