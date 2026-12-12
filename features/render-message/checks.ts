@@ -13,9 +13,14 @@ export function distinct(labels: string[]) {
 }
 
 export function sameNumbers(source: string, result: string) {
-  // Preserve time, decimals and sign as units, allowing locale decimal separators.
+  // Preserve time, decimals and sign as units, allowing locale decimal separators,
+  // leading zero on clocks ("9:00" <-> "09:00"), "15 Uhr" <-> "15:00", and ranges ("10-11").
+  const normalizeText = (s: string) =>
+    s.replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*Uhr\b/gi, (_, h: string) => `${h.padStart(2, "0")}:00`);
+  const normalizeToken = (n: string) =>
+    n.replace(/,/g, ".").replace("−", "-").replace(/^(\d):(\d\d)$/, "0$1:$2");
   const numbers = (s: string) => new Set(
-    (s.match(/[-−]?\d+(?:[:.,]\d+)*%?/g) ?? []).map(n => n.replace(/,/g, ".").replace("−", "-")),
+    (normalizeText(s).match(/(?<![\d\p{L}])[-−]?\d+(?:[:.,]\d+)*%?/gu) ?? []).map(normalizeToken),
   );
   const a = numbers(source);
   const b = numbers(result);
@@ -51,7 +56,8 @@ function appointments(text: string) {
   for (const match of text.matchAll(/\b([a-z]+)\.?[,]?\s+(?:(?:um|at)\s+)?(\d\d?:\d\d)\b/gi)) {
     const day = days.findIndex(d => d.test(match[1]));
     const index = day < 0 ? shortDays.indexOf(match[1].toLowerCase()) : day;
-    if (index >= 0) slots.add(index + "/" + match[2]);
+    const clock = match[2].length === 4 ? "0" + match[2] : match[2];
+    if (index >= 0) slots.add(index + "/" + clock);
   }
   return slots;
 }
@@ -74,7 +80,8 @@ export function consistent(intent: Intent, text: string, target: string) {
     const slots = appointments(text);
     if ([...appointments(facts)].some(slot => !slots.has(slot))) return false;
   }
-  if (negated.test(facts) !== negated.test(text) || cancelled.test(facts) !== cancelled.test(text)) return false;
+  if (cancelled.test(facts) && !cancelled.test(text) && !negated.test(text)) return false;
+  if ((negated.test(facts) || cancelled.test(facts)) !== (negated.test(text) || cancelled.test(text))) return false;
   // Do not infer uncertainty from English requests such as "Could you ...?".
   if (intent.kind === "info" && uncertain.test(intent.summary) && !uncertain.test(text)) return false;
   return true;

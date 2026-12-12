@@ -44,7 +44,7 @@ function sourceLabels(intent: Intent) {
 
 const cache = new Map<string, { expires: number; copy: Promise<Copy> }>();
 
-function generate(data: RequestData, mode: Mode, live: boolean): Promise<Copy> {
+function generate(data: RequestData, mode: Mode, live: boolean, key: string): Promise<Copy> {
   const { intent, profile } = data;
   const { kind, topic, summary, emotion } = intent;
   const input = {
@@ -54,24 +54,24 @@ function generate(data: RequestData, mode: Mode, live: boolean): Promise<Copy> {
     context: intent.context.map(({ label, value }) => ({ label, value })),
   };
   const prompt = JSON.stringify(input);
-  if (live) return requestCopy(prompt, intent, profile.language, mode.medium);
-  const key = JSON.stringify([mode.medium, prompt, !!intent.deadline]);
+  if (live) return requestCopy(prompt, intent, profile.language, mode.medium, key);
+  const keyHash = JSON.stringify([mode.medium, prompt, !!intent.deadline]);
   const now = Date.now();
   for (const [k, item] of cache) if (item.expires <= now) cache.delete(k);
-  const hit = cache.get(key);
+  const hit = cache.get(keyHash);
   if (hit) return hit.copy;
   if (cache.size >= 64) cache.delete(cache.keys().next().value!);
-  const copy = requestCopy(prompt, intent, profile.language, mode.medium);
-  cache.set(key, { copy, expires: now + 60_000 });
-  copy.catch(() => { if (cache.get(key)?.copy === copy) cache.delete(key); });
+  const copy = requestCopy(prompt, intent, profile.language, mode.medium, key);
+  cache.set(keyHash, { copy, expires: now + 60_000 });
+  copy.catch(() => { if (cache.get(keyHash)?.copy === copy) cache.delete(keyHash); });
   return copy;
 }
 
-async function requestCopy(prompt: string, intent: Intent, language: string, medium: Mode["medium"]): Promise<Copy> {
+async function requestCopy(prompt: string, intent: Intent, language: string, medium: Mode["medium"], key: string): Promise<Copy> {
   const response = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`,
+      Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
     signal: AbortSignal.timeout(15000),
@@ -88,8 +88,10 @@ async function requestCopy(prompt: string, intent: Intent, language: string, med
     }),
   });
   if (!response.ok) throw new Error("DeepSeek unavailable");
-  const choice = (await response.json()).choices[0];
-  if (choice.finish_reason !== "stop") throw new Error("Incomplete rendering");
+  const choice = (await response.json())?.choices?.[0];
+  if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
+    throw new Error("Incomplete rendering");
+  }
   return parseCopy(choice.message.content, intent, language);
 }
 
@@ -174,18 +176,28 @@ function validInput(data: RequestData | null): data is RequestData {
 
 export async function POST(request: Request, live = false): Promise<Response> {
   const body = await request.text();
-  if (body.length > 24000) return Response.json({ error: "Eingabe zu lang." }, { status: 413 });
+  if (body.length > 2_500_000) return Response.json({ error: "Eingabe zu lang." }, { status: 413 });
+  if (body.length > 24000 && !body.includes("data:audio/")) {
+    return Response.json({ error: "Eingabe zu lang." }, { status: 413 });
+  }
   let data: RequestData | null;
   try {
     data = JSON.parse(body);
   } catch {
     data = null;
   }
+  if (body.length > 24000) {
+    const audioUrl = data?.intent?.original?.audioUrl;
+    if (typeof audioUrl !== "string" || !/^data:audio\//i.test(audioUrl) || body.length - audioUrl.length > 24000) {
+      return Response.json({ error: "Eingabe zu lang." }, { status: 413 });
+    }
+  }
   if (!validInput(data)) return Response.json({ error: "Intent oder Profil ungültig." }, { status: 400 });
   let copy: Copy | undefined;
-  if (process.env.DEEPSEEK_API_KEY?.trim()) {
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+  if (apiKey) {
     try {
-      copy = await generate(data, selectMode(data), live);
+      copy = await generate(data, selectMode(data), live, apiKey);
     } catch {
       // The untrusted provider response must never replace a usable original.
       copy = undefined;
@@ -213,12 +225,13 @@ function formatRendering(data: RequestData, generated?: Copy): Rendering & { isF
   if (mode.medium === "visual" && /^de(-|$)/i.test(profile.language)) {
     // Drop only standalone repetitions of the same weekday and time.
     const [question, ...facts] = text.split(/\s*·\s*/);
+    const questionLower = question.toLowerCase();
     text = [question, ...facts.filter(fact => {
       const when = /^Wann:\s*(Mo|Di|Mi|Do|Fr|Sa|So)\.?\s+(\d\d:\d\d)$/i.exec(fact);
       if (!when) return true;
-      const day = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].indexOf(when[1]);
+      const day = ["mo", "di", "mi", "do", "fr", "sa", "so"].indexOf(when[1].toLowerCase());
       const full = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"][day];
-      return !question.includes(full + " " + when[2]);
+      return !full || !questionLower.includes((full + " " + when[2]).toLowerCase());
     })].join(" · ");
   }
   if (intent.deadline) {
