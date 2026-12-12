@@ -72,12 +72,13 @@ export const LANGUAGES: { code: LanguageCode; label: string }[] = [
 
 /** Wie eine Nachricht ankommen soll. */
 export type MediumChoice = "oneliner" | "voice" | "detailed" | "icons";
+export type QuizIcon = "car" | "meeting" | "desk" | "oneliner" | "voice" | "detailed" | "icons";
 
-export const MEDIUM_CHOICES: { id: MediumChoice; label: string; icon: string; need: Need }[] = [
-  { id: "oneliner", label: "Eine Zeile mit Ja/Nein-Knöpfen", icon: "⚡", need: "text" },
-  { id: "voice", label: "Als Sprachnachricht", icon: "🔊", need: "audio" },
-  { id: "detailed", label: "Ausführlich als Text", icon: "💬", need: "text" },
-  { id: "icons", label: "Als Karte mit Icons", icon: "🖼️", need: "visual" },
+export const MEDIUM_CHOICES: { id: MediumChoice; label: string; icon: QuizIcon; need: Need }[] = [
+  { id: "oneliner", label: "Eine Zeile mit Ja/Nein-Knöpfen", icon: "oneliner", need: "text" },
+  { id: "voice", label: "Als Sprachnachricht", icon: "voice", need: "audio" },
+  { id: "detailed", label: "Ausführlich als Text", icon: "detailed", need: "text" },
+  { id: "icons", label: "Als Karte mit Icons", icon: "icons", need: "visual" },
 ];
 
 /** Quiz-Antwort → Medium im Profil (#95). */
@@ -88,10 +89,10 @@ export const MEDIUM_PREFERENCE: Record<MediumChoice, MediumPreference> = {
   icons: { need: "visual", verbosity: "short" },
 };
 
-export const QUIZ: { situation: Situation; icon: string; scene: string }[] = [
-  { situation: "driving", icon: "🚗", scene: "Du sitzt im Auto. Dein Team fragt, ob Donnerstag 10 Uhr passt." },
-  { situation: "meeting", icon: "👥", scene: "Du bist mitten in einem Meeting. Dieselbe Frage kommt rein." },
-  { situation: "default", icon: "🖥️", scene: "Du sitzt entspannt am Schreibtisch. Wieder dieselbe Frage." },
+export const QUIZ: { situation: Situation; icon: QuizIcon; scene: string }[] = [
+  { situation: "driving", icon: "car", scene: "Du sitzt im Auto. Dein Team fragt, ob Donnerstag 10 Uhr passt." },
+  { situation: "meeting", icon: "meeting", scene: "Du bist mitten in einem Meeting. Dieselbe Frage kommt rein." },
+  { situation: "default", icon: "desk", scene: "Du sitzt entspannt am Schreibtisch. Wieder dieselbe Frage." },
 ];
 
 export interface Answers {
