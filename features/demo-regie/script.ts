@@ -10,11 +10,11 @@ export const SCENES: Scene[] = [
   { situation: "busy", label: "Sport", waitForReply: true },
 ];
 
-/** Was Franz tippt und sendet – je Szene ein Text (Index wie SCENES).  */
+/** Was Franz (Deutsch) einfügt und sendet – je Szene ein Text (Index wie SCENES). Fabio bekommt es auf Englisch. */
 export const DEFAULT_SCRIPT: string[] = [
-  "Morning Fabio! The sensor housings from Stuttgart passed TÜV. Delivery is Thursday, 1,200 units. Nothing to do, just FYI.",
-  "Hey Fabio, quick one: can we sign off the order today? It's about 22,000 euros. Yes or no?",
-  "Supplier offers 5% off if we take 2,000 units instead of 1,200. Go for it?",
+  "Morgen Fabio! Die Sensorgehäuse aus Stuttgart haben den TÜV bestanden. Lieferung am Donnerstag, 1.200 Stück. Du musst nichts tun, nur zur Info.",
+  "Hey Fabio, kurz: Können wir die Bestellung heute freigeben? Sind etwa 22.000 Euro. Ja oder nein?",
+  "Der Lieferant gibt 5 % Rabatt, wenn wir 2.000 statt 1.200 Stück nehmen. Sollen wir?",
 ];
 
 /**
@@ -22,9 +22,9 @@ export const DEFAULT_SCRIPT: string[] = [
  * (3 Zeichen pro Taste, Enter vervollständigt und sendet). Nach dem Senden kommt die nächste Zeile dran.
  */
 export const FABIO_LINES: string[] = [
-  "Danke, super Nachricht! Dann passt Donnerstag.",
-  "Sorry, sitze gerade noch im Meeting.",
-  "Top, machen wir so!",
+  "Thanks, great news! Thursday works.",
+  "Sorry, still in a meeting.",
+  "Great, let's do it!",
 ];
 
 /** Schluss-Slide: Bild unter /public (später ablegen) oder per `?slide=<url>`. Fehlt es, kommt ein Platzhalter. */
