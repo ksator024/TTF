@@ -43,10 +43,29 @@ test("date, number and selection validation",()=>{
   assert.ok(sameNumbers("10:00","10:00 Uhr"));
   assert.ok(sameNumbers("9 Uhr","09:00 Uhr"));
   assert.ok(sameNumbers("10-11","10 bis 11"));
+  assert.ok(sameNumbers("zwei Nächte","2 nights"));
+  assert.ok(sameNumbers("drei Tage","3 days"));
   assert.ok(sameNumbers("-5°C","−5 °C"));
   assert.ok(!sameNumbers("-5°C","5 °C"));
   assert.ok(consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is cancelled.", "en"));
   assert.ok(!consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is on.", "en"));
+  const multiIntent = {
+    ...mockIntent,
+    topic: "Wochenende am See",
+    summary: "Bitte gib Rückmeldung zum Wochenende am See.",
+    context: [
+      { label: "Start", value: "Freitag ab 14:00 Zeit?" },
+      { label: "Abholung", value: "Abholen, falls Auto in Werkstatt?" },
+      { label: "Übernachtung", value: "2 Nächte mit allen geklärt?" },
+      { label: "Abreise", value: "Sonntag bereits um 11:00 abreisen? (Sonntag spätestens 16:00 zu Hause)" },
+    ],
+  };
+  assert.ok(consistent(
+    multiIntent,
+    "Can you share an update on the lake weekend? Free Friday from 14:00, pick me up if my car isn't ready, 2 nights agreed, leave Sunday at 11:00 to be back Sunday by 16:00.",
+    "en",
+  ));
+  assert.ok(!consistent(multiIntent, "Lake weekend is cancelled: Friday 14:00, 2 nights, Sunday 11:00 and 16:00.", "en"));
 });
 
 test("large local data:audio URL is not rejected as 413", async () => {
