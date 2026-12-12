@@ -1,23 +1,27 @@
 "use client";
-// demo-regie · Beamer-Seite /demo: links der Absender (Fabio), rechts der Empfänger (Franz), beide als echter Messenger im Rahmen.
-// Fabio tippt selbst, jeder Tastendruck schreibt aber den vorbereiteten Text. Franz läuft im Autopilot:
-// Sprachmemo spielt, Ja wird selbst getippt, danach schaltet die Seite Franz in die nächste Situation.
+// demo-regie · Beamer-Seite /demo: Fabio (Empfänger, Hauptperson) groß links, Franz (Absender) klein rechts,
+// beide als echter Messenger im Rahmen. Franz läuft im Autopilot: tippt pro Szene die vorbereitete Nachricht
+// sichtbar ein und sendet (Sprachmemos in Franz' Stimme). Fabio spricht nie, er reagiert nur (Ja tippen, 👍).
+// Ist die Szene fertig, schaltet die Seite Fabio in die nächste Situation.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Intent, Profile } from "@/core/contract";
-import { getProfile, onIntent, onReply, setSituation, upsertProfiles } from "@/core/data";
+import type { Profile } from "@/core/contract";
+import { getProfile, onIntent, onReply, setSituation, updateProfile, upsertProfiles } from "@/core/data";
 import { DEMO_VOICE } from "@/features/messenger/seed";
 import { DEFAULT_SCRIPT, SCENES, type Scene } from "./script";
 
-const CHARS_PER_KEY = 3;
+const TYPE_MS = 45; // pro Schritt
+const CHARS_PER_STEP = 2;
+const SEND_AFTER = 6500; // Banner bei Fabio erst lesen lassen
 const ANSWER_DELAY = 3000;
 const NEXT_DELAY = 3000;
 const PHONE = { w: 390, h: 844 };
+const SMALL = 0.62; // Franz im Verhältnis zu Fabio
 
-type Log = { t: number; text: string };
+type Ids = { from: string; to: string; voice: string | null };
 
-function params() {
+function params(): Ids {
   const q = new URLSearchParams(window.location.search);
-  return { from: q.get("von") || "m-fabio", to: q.get("an") || "m-franz" };
+  return { from: q.get("von") || "m-franz", to: q.get("an") || "m-fabio", voice: q.get("stimme") };
 }
 
 /** Wert in ein React-kontrolliertes Feld schreiben (nativer Setter + input-Event). */
@@ -63,37 +67,61 @@ async function openChat(frame: HTMLIFrameElement | null, name: string): Promise<
 }
 
 export function DemoRegie() {
-  const [ids, setIds] = useState<{ from: string; to: string } | null>(null);
-  const [script] = useState(DEFAULT_SCRIPT);
-  const [scene, setScene] = useState(-1); // -1 = vor dem Start, SCENES.length-1 = Normal
-  const [auto, setAuto] = useState(true);
-  const [log, setLog] = useState<Log[]>([]);
+  const [ids, setIds] = useState<Ids | null>(null);
+  const [scene, setScene] = useState(-1); // -1 = vor dem Start
+  const [auto, setAuto] = useState(true); // Franz tippt + Szenen schalten selbst
+  const [autoYes, setAutoYes] = useState(false); // nur zum Proben: Fabio antwortet selbst
+  const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [scale, setScale] = useState(1);
-  const left = useRef<HTMLIFrameElement>(null);
-  const right = useRef<HTMLIFrameElement>(null);
+  const main = useRef<HTMLIFrameElement>(null); // Fabio
+  const side = useRef<HTMLIFrameElement>(null); // Franz
   const sceneRef = useRef(scene);
   const autoRef = useRef(auto);
-  const typed = useRef(0);
+  const autoYesRef = useRef(autoYes);
+  const run = useRef(0); // bricht laufendes Tippen ab, wenn die Szene wechselt
   const handled = useRef(new Set<string>());
+
   useEffect(() => {
     sceneRef.current = scene;
     autoRef.current = auto;
-  }, [scene, auto]);
-
-  const say = useCallback((text: string) => setLog((l) => [...l.slice(-5), { t: Date.now(), text }]), []);
+    autoYesRef.current = autoYes;
+  }, [scene, auto, autoYes]);
 
   useEffect(() => {
     const t = setTimeout(() => setIds(params()), 0);
     return () => clearTimeout(t);
   }, []);
 
-  // Beide Handys so groß wie möglich, ohne zu scrollen.
+  // Fabio so groß wie möglich, Franz kleiner daneben.
   useEffect(() => {
-    const fit = () => setScale(Math.max(0.5, Math.min((window.innerHeight - 150) / PHONE.h, (window.innerWidth / 2 - 60) / PHONE.w)));
+    const fit = () =>
+      setScale(Math.max(0.5, Math.min((window.innerHeight - 165) / PHONE.h, (window.innerWidth - 120) / (PHONE.w * (1 + SMALL)))));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  /* ---------- Franz tippt und sendet ---------- */
+  const franzSends = useCallback(async (i: number) => {
+    const text = DEFAULT_SCRIPT[i];
+    if (!text) return;
+    const my = ++run.current;
+    await sleep(SEND_AFTER);
+    const doc = side.current?.contentDocument;
+    const input = doc?.querySelector<HTMLInputElement>('input[placeholder="Nachricht"]');
+    if (!input || my !== run.current || !autoRef.current) return;
+    setStatus("Franz tippt …");
+    for (let n = CHARS_PER_STEP; n < text.length + CHARS_PER_STEP; n += CHARS_PER_STEP) {
+      if (my !== run.current) return;
+      setInputValue(input, text.slice(0, n));
+      await sleep(TYPE_MS);
+    }
+    await sleep(500);
+    if (my !== run.current) return;
+    const send = await waitFor(() => doc?.querySelector<HTMLButtonElement>('button[aria-label="Senden"]'), 2000);
+    send?.click();
+    setStatus("Franz hat gesendet");
   }, []);
 
   /* ---------- Szene setzen ---------- */
@@ -102,174 +130,135 @@ export function DemoRegie() {
       if (!ids) return;
       const s: Scene | undefined = SCENES[i];
       if (!s) return;
+      run.current++;
       setScene(i);
       sceneRef.current = i;
-      typed.current = 0;
       try {
         await setSituation(ids.to, s.situation);
-        say(`Franz → ${s.label}`);
+        setStatus(`Fabio → ${s.label}`);
       } catch (e) {
-        say(`Umschalten fehlgeschlagen: ${(e as Error).message}`);
+        setStatus(`Umschalten fehlgeschlagen: ${(e as Error).message}`);
+        return;
       }
+      if (autoRef.current) void franzSends(i);
     },
-    [ids, say],
+    [ids, franzSends],
   );
 
-  const next = useCallback(() => {
-    const i = sceneRef.current + 1;
-    if (i < SCENES.length) void goto(i);
-  }, [goto]);
+  const nextAfter = useCallback(
+    (s: Scene) =>
+      setTimeout(() => {
+        const i = sceneRef.current + 1;
+        if (autoRef.current && SCENES[sceneRef.current] === s && i < SCENES.length) void goto(i);
+      }, NEXT_DELAY),
+    [goto],
+  );
 
   /* ---------- Start ---------- */
   const start = async () => {
     if (!ids) return;
     setBusy(true);
-    // Ton im Franz-Rahmen freigeben: der Klick hier gilt als Nutzeraktion, der Messenger hört auf den ersten Klick.
+    // Ton in Fabios Rahmen freigeben: der Messenger hört auf den ersten Klick.
     try {
-      right.current?.contentWindow?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      main.current?.contentWindow?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     } catch {
       /* egal */
     }
     try {
       const [a, b] = await Promise.all([getProfile(ids.from), getProfile(ids.to)]);
       const missing: Profile[] = [];
-      if (!a) missing.push({ id: ids.from, name: "Fabio", language: "en", needs: ["text", "audio"], verbosity: "short", situation: "default", voiceId: DEMO_VOICE });
-      if (!b) missing.push({ id: ids.to, name: "Franz", language: "de", needs: ["text"], verbosity: "short", situation: "default" });
+      if (!a) missing.push({ id: ids.from, name: "Franz", language: "en", needs: ["text", "audio"], verbosity: "short", situation: "default", voiceId: ids.voice ?? DEMO_VOICE });
+      if (!b) missing.push({ id: ids.to, name: "Fabio", language: "de", needs: ["text"], verbosity: "short", situation: "default" });
       if (missing.length) {
         await upsertProfiles(missing);
-        say(`Profile angelegt: ${missing.map((p) => p.name).join(", ")}`);
-        left.current?.contentWindow?.location.reload();
-        right.current?.contentWindow?.location.reload();
+        setStatus(`Profile angelegt: ${missing.map((p) => p.name).join(", ")}`);
+        main.current?.contentWindow?.location.reload();
+        side.current?.contentWindow?.location.reload();
         await sleep(2500);
       }
+      // Rollen sicherstellen (falls die Profile aus dem ersten Stand andersherum angelegt wurden).
+      await Promise.all([
+        updateProfile(ids.from, { language: "en", needs: ["text", "audio"], ...(ids.voice ? { voiceId: ids.voice } : {}) }),
+        updateProfile(ids.to, { language: "de", needs: ["text"] }),
+      ]);
       await setSituation(ids.to, "default");
       const [pa, pb] = await Promise.all([getProfile(ids.from), getProfile(ids.to)]);
-      const okA = await openChat(left.current, pb?.name ?? "Franz");
-      const okB = await openChat(right.current, pa?.name ?? "Fabio");
-      if (!okA || !okB) say("Chat nicht automatisch geöffnet – bitte von Hand antippen.");
-      left.current?.contentDocument?.querySelector<HTMLInputElement>('input[placeholder="Nachricht"]')?.focus();
+      const ok1 = await openChat(main.current, pa?.name ?? "Franz");
+      const ok2 = await openChat(side.current, pb?.name ?? "Fabio");
+      if (!ok1 || !ok2) setStatus("Chat nicht automatisch geöffnet – bitte von Hand antippen.");
       await sleep(1200);
       await goto(0);
     } catch (e) {
-      say(`Start fehlgeschlagen: ${(e as Error).message}`);
+      setStatus(`Start fehlgeschlagen: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
   };
 
-  /* ---------- Fabio tippt: jeder Tastendruck schreibt den vorbereiteten Text ---------- */
-  useEffect(() => {
-    const frame = left.current;
-    if (!frame) return;
-    let win: Window | null = null;
-    const onKey = (e: KeyboardEvent) => {
-      const input = e.target as HTMLInputElement | null;
-      if (!input || input.tagName !== "INPUT" || input.placeholder !== "Nachricht") return;
-      const text = script[sceneRef.current];
-      if (!text || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "Enter") {
-        if (typed.current < text.length) {
-          e.preventDefault();
-          typed.current = text.length;
-          setInputValue(input, text);
-        }
-        return; // komplett → Formular sendet wie immer
-      }
-      if (e.key === "Backspace") {
-        e.preventDefault();
-        typed.current = Math.max(0, typed.current - CHARS_PER_KEY);
-        setInputValue(input, text.slice(0, typed.current));
-        return;
-      }
-      if (e.key.length !== 1) return;
-      e.preventDefault();
-      // Falls Fabio die Nachricht schon gesendet hat, fängt der Text neu an.
-      if (input.value.length < typed.current) typed.current = 0;
-      typed.current = Math.min(text.length, typed.current + CHARS_PER_KEY);
-      setInputValue(input, text.slice(0, typed.current));
-    };
-    const attach = () => {
-      win?.removeEventListener("keydown", onKey, true);
-      win = frame.contentWindow;
-      win?.addEventListener("keydown", onKey, true);
-    };
-    attach();
-    frame.addEventListener("load", attach);
-    return () => {
-      frame.removeEventListener("load", attach);
-      win?.removeEventListener("keydown", onKey, true);
-    };
-  }, [script, ids]);
-
-  /* ---------- Autopilot Franz ---------- */
+  /* ---------- Szene fertig? ---------- */
   useEffect(() => {
     if (!ids) return;
-    const doc = () => right.current?.contentDocument ?? null;
+    const doc = () => main.current?.contentDocument ?? null;
 
-    const answer = async (intent: Intent) => {
+    const onNew = async () => {
       const s = SCENES[sceneRef.current];
-      if (!s || !autoRef.current) return;
+      if (!s) return;
       if (s.situation === "driving") {
-        say("Sprachmemo spielt …");
-        // Warten bis das Memo läuft und wieder fertig ist (oder höchstens 25 s).
+        // Memo muss bei Fabio laufen und fertig sein.
         const started = await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 8000);
         if (!started) {
-          // Autoplay blockiert → selbst auf ▶ tippen.
           [...(doc()?.querySelectorAll<HTMLButtonElement>('button[aria-label^="Sprachnachricht von"]') ?? [])].pop()?.click();
-          say("Memo per ▶ gestartet");
+          setStatus("Memo per ▶ gestartet");
           await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 6000);
         }
         await waitFor(() => !doc()?.querySelector('button[aria-label="Anhalten"]'), 25000, 300);
-        say("Memo fertig");
-        await sleep(NEXT_DELAY);
-        if (autoRef.current && SCENES[sceneRef.current] === s) next();
+        setStatus("Memo fertig");
+        nextAfter(s);
         return;
       }
-      if (!s.autoAnswer) return;
-      // Ja-Knopf der neuesten eingehenden Nachricht suchen (Zeile oder Karte).
+      if (!s.waitForReply) return;
+      if (!autoYesRef.current) {
+        setStatus("Wartet auf Fabios Antwort");
+        return;
+      }
+      // Nur zum Proben: Ja-Knopf der neuesten Nachricht selbst tippen.
       const yes = await waitFor(() => {
         const btns = [...(doc()?.querySelectorAll<HTMLButtonElement>("main button") ?? [])].filter(
           (b) => /^(👍\s*)?Ja\b/.test(b.textContent?.trim() ?? "") && !b.closest("footer") && !b.closest("header"),
         );
         return btns[btns.length - 1];
       }, 20000);
-      if (!yes) {
-        say("Kein Ja-Knopf gefunden – bitte von Hand antworten.");
-        return;
-      }
-      say(`Antwortet in ${ANSWER_DELAY / 1000} s …`);
+      if (!yes) return;
       await sleep(ANSWER_DELAY);
-      if (!autoRef.current) return;
-      yes.click();
-      say(`Antwort: Ja ✓ (${intent.topic || "Nachricht"})`);
+      if (autoYesRef.current) yes.click();
     };
 
     const offIntent = onIntent((i) => {
       if (i.senderId !== ids.from || !i.recipientIds.includes(ids.to) || handled.current.has(i.id)) return;
       if (Date.now() - new Date(i.createdAt).getTime() > 60_000) return;
       handled.current.add(i.id);
-      typed.current = 0;
-      say("Neue Nachricht von Fabio");
-      void answer(i);
+      void onNew();
     });
     const offReply = onReply((r) => {
       if (r.fromId !== ids.to || handled.current.has(r.id)) return;
       handled.current.add(r.id);
       const s = SCENES[sceneRef.current];
-      if (!s?.autoAnswer || !autoRef.current) return;
-      setTimeout(() => {
-        if (autoRef.current && SCENES[sceneRef.current] === s) next();
-      }, NEXT_DELAY + 1000);
+      if (!s?.waitForReply) return;
+      setStatus("Antwort da");
+      setTimeout(() => nextAfter(s), 1000);
     });
     return () => {
       offIntent();
       offReply();
     };
-  }, [ids, next, say]);
+  }, [ids, nextAfter]);
 
   if (!ids) return null;
-  const cur = SCENES[scene];
   const src = (id: string) => `/app?als=${encodeURIComponent(id)}`;
+  const phones = [
+    { ref: main, id: ids.to, name: "Fabio", role: "empfängt", k: 1 },
+    { ref: side, id: ids.from, name: "Franz", role: "sendet", k: SMALL },
+  ];
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-bg text-ink">
@@ -297,50 +286,50 @@ export function DemoRegie() {
             </li>
           ))}
         </ol>
-        <span className="ml-auto flex items-center gap-3 text-[14px]">
+        <span className="ml-auto flex items-center gap-2 text-[14px]">
           {scene < 0 ? (
             <button type="button" onClick={start} disabled={busy} className="h-11 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
               {busy ? "Bereitet vor …" : "▶ Demo starten"}
             </button>
           ) : (
-            <button type="button" onClick={() => setAuto((a) => !a)} className="h-11 rounded-full border border-line bg-surface px-4 font-medium">
-              {auto ? "Autopilot an" : "Autopilot aus"}
-            </button>
+            <>
+              <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className="h-11 rounded-full border border-line bg-surface px-4 font-medium">
+                {auto ? "Autopilot an" : "Autopilot aus"}
+              </button>
+              <button type="button" onClick={() => setAutoYes((a) => !a)} aria-pressed={autoYes} className="h-11 rounded-full border border-line bg-surface px-4 font-medium text-muted">
+                {autoYes ? "Probe: Fabio antwortet selbst" : "Fabio antwortet von Hand"}
+              </button>
+            </>
           )}
         </span>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-2">
-        {[
-          { ref: left, id: ids.from, name: "Fabio", role: "sendet" },
-          { ref: right, id: ids.to, name: "Franz", role: "empfängt" },
-        ].map((p, i) => (
-          <section key={p.id} className="flex min-h-0 flex-col items-center justify-start pt-3">
-            <h2 className="mb-2 flex items-center gap-2 text-[20px] font-semibold">
-              {p.name} <span className="text-[16px] font-normal text-muted">{p.role}</span>
-              {i === 1 && scene >= 0 && (
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[13px] font-semibold text-accent">
-                  {auto && cur?.situation !== "default" ? "● Autopilot" : "Autopilot pausiert"}
-                </span>
+      <div className="flex min-h-0 flex-1 items-start justify-center gap-[60px] pt-3">
+        {phones.map((p) => (
+          <section key={p.id} className="flex flex-col items-center">
+            <h2 className={"mb-2 flex items-center gap-2 font-semibold " + (p.k === 1 ? "text-[24px]" : "text-[17px]")}>
+              {p.name} <span className="font-normal text-muted">{p.role}</span>
+              {p.k !== 1 && scene >= 0 && (
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent">{auto ? "● Autopilot" : "Autopilot aus"}</span>
               )}
             </h2>
-            <div style={{ width: PHONE.w * scale, height: PHONE.h * scale }} className="relative">
+            <div style={{ width: PHONE.w * scale * p.k, height: PHONE.h * scale * p.k }} className="relative">
               <iframe
                 ref={p.ref}
                 src={src(p.id)}
                 title={`Messenger ${p.name}`}
                 allow="autoplay; microphone; camera"
-                style={{ width: PHONE.w, height: PHONE.h, transform: `scale(${scale})`, transformOrigin: "0 0" }}
-                className="absolute left-0 top-0 overflow-hidden rounded-[36px] ring-[6px] ring-[#111] bg-bg shadow-card"
+                style={{ width: PHONE.w, height: PHONE.h, transform: `scale(${scale * p.k})`, transformOrigin: "0 0" }}
+                className="absolute left-0 top-0 overflow-hidden rounded-[36px] bg-bg shadow-card ring-[6px] ring-[#111]"
               />
             </div>
           </section>
         ))}
       </div>
 
-      {log.length > 0 && (
+      {status && (
         <p aria-live="polite" className="pointer-events-none fixed bottom-3 right-4 rounded-full bg-surface-2 px-3 py-1 text-[12px] text-muted">
-          {log[log.length - 1].text}
+          {status}
         </p>
       )}
     </main>
