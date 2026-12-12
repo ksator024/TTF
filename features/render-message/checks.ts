@@ -70,15 +70,31 @@ const uncertain = /\b(vielleicht|eventuell|vermutlich|voraussichtlich|möglicher
 function appointments(text: string) {
   const slots = new Set<string>();
   const token = /\b(montag|monday|mon|dienstag|tuesday|tue|mittwoch|wednesday|wed|donnerstag|thursday|thu|freitag|friday|fri|samstag|saturday|sat|sonntag|sunday|sun)\b|\b(mo|di|mi|do|fr|sa|so)\.?(?=\s+(?:(?:um|ab|bis|gegen|spätestens|frühestens|bereits|schon)\s+)?\d\d?:\d\d)|\b(\d\d?:\d\d)\b/gi;
-  let currentDay = -1;
-  for (const match of text.matchAll(token)) {
-    if (match[1]) {
-      currentDay = days.findIndex(d => d.test(match[1]));
-    } else if (match[2]) {
-      currentDay = shortDays.indexOf(match[2].toLowerCase());
-    } else if (match[3] && currentDay >= 0) {
-      const clock = match[3].length === 4 ? "0" + match[3] : match[3];
-      slots.add(currentDay + "/" + clock);
+  for (const sentence of text.split(/[.!?]+/)) {
+    const sentDays: number[] = [];
+    const entries: Array<{ day?: number; clock?: string }> = [];
+    for (const match of sentence.matchAll(token)) {
+      if (match[1]) {
+        const d = days.findIndex(r => r.test(match[1]));
+        if (d >= 0) { sentDays.push(d); entries.push({ day: d }); }
+      } else if (match[2]) {
+        const d = shortDays.indexOf(match[2].toLowerCase());
+        if (d >= 0) { sentDays.push(d); entries.push({ day: d }); }
+      } else if (match[3]) {
+        const clock = match[3].length === 4 ? "0" + match[3] : match[3];
+        entries.push({ clock });
+      }
+    }
+    const uniqueDays = new Set(sentDays);
+    if (uniqueDays.size === 1) {
+      const onlyDay = sentDays[0];
+      for (const e of entries) if (e.clock) slots.add(onlyDay + "/" + e.clock);
+    } else if (uniqueDays.size > 1) {
+      let currentDay = -1;
+      for (const e of entries) {
+        if (e.day !== undefined) currentDay = e.day;
+        else if (e.clock && currentDay >= 0) slots.add(currentDay + "/" + e.clock);
+      }
     }
   }
   return slots;
@@ -88,7 +104,28 @@ function rooms(text: string) {
   return new Set([...text.matchAll(/\b(?:raum|room)\s*(\d+[a-z]?)\b/gi)].map(m => m[1].toLowerCase()));
 }
 
+const DE_WEEKDAYS = /\b(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/i;
+const EN_WEEKDAYS = /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+const DE_MARKERS = /\b(und|oder|nicht|bitte|kannst|falls|dass|wird|sind|haben|über|für|spätestens|gleichmäßig|einkauf|abreise|werkstatt|wäre|könntest|möchtest|übernachtung|getränke|offenen|punkte|mitkommen|zurück|abholen)\b/gi;
+const EN_MARKERS = /\b(the|and|please|would|could|should|whether|about|from|with|until|split|bring|weekend|drinks|nights|leave|home|back|weather|pick|ready)\b/gi;
+
+export function wrongTargetLanguage(sourceLang: string, targetLang: string, text: string): boolean {
+  const src = sourceLang.split("-")[0].toLowerCase();
+  const dst = targetLang.split("-")[0].toLowerCase();
+  if (src === dst) return false;
+  if (!((src === "de" && dst === "en") || (src === "en" && dst === "de"))) return false;
+  const deHits = (text.match(DE_MARKERS) ?? []).length;
+  const enHits = (text.match(EN_MARKERS) ?? []).length;
+  if (dst === "en") {
+    if (DE_WEEKDAYS.test(text)) return true;
+    return (deHits >= 2 && enHits === 0) || (deHits >= 3 && deHits > enHits);
+  }
+  if (EN_WEEKDAYS.test(text)) return true;
+  return (enHits >= 2 && deHits === 0) || (enHits >= 3 && enHits > deHits);
+}
+
 export function consistent(intent: Intent, text: string, target: string) {
+  if (wrongTargetLanguage(intent.language, target, text)) return false;
   if (intent.language.split("-")[0].toLowerCase() !== target.split("-")[0].toLowerCase() &&
       text.trim().toLowerCase() === intent.summary.trim().toLowerCase()) {
     return false;
