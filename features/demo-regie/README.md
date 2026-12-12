@@ -11,7 +11,7 @@ Beamer-Seite **`/demo`** für die Jury-Demo: eine Seite, zwei echte Messenger ne
   „Normal · Jury“, Franz tippt nichts mehr.
 - **Kopfzeile:** Szenen anklicken = live umschalten. „Autopilot an/aus“. „Fabio antwortet von Hand“ umschalten auf
   „Probe: Fabio antwortet selbst“ zum Proben ohne Person.
-- **Start:** „▶ Demo starten“ legt fehlende Profile an bzw. setzt die Rollen (Franz EN mit Klon-Stimme, Fabio DE,
+- **Start:** „Demo starten“ legt fehlende Profile an bzw. setzt die Rollen (Franz EN mit Klon-Stimme, Fabio DE,
   Bedarf Text), setzt Fabio auf Schreibtisch, öffnet in beiden Rahmen den Chat und startet Szene 1. Der Klick gibt
   auch den Ton in Fabios Rahmen frei.
 - Andere Profile/Stimme/Größe: `/demo?von=<absender>&an=<empfänger>&stimme=<voiceId>&franz=0.8` (Franz im Verhältnis zu Fabio, 0.4–1).

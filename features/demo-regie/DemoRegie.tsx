@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile } from "@/core/contract";
 import { getProfile, onIntent, onReply, setSituation, updateProfile, upsertProfiles } from "@/core/data";
+import { MIcon } from "@/features/messenger/icons";
 import { DEMO_VOICE } from "@/features/messenger/seed";
 import { DEFAULT_SCRIPT, SCENES, type Scene } from "./script";
 
@@ -209,7 +210,7 @@ export function DemoRegie() {
         const started = await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 8000);
         if (!started) {
           [...(doc()?.querySelectorAll<HTMLButtonElement>('button[aria-label^="Sprachnachricht von"]') ?? [])].pop()?.click();
-          setStatus("Memo per ▶ gestartet");
+          setStatus("Sprachmemo gestartet");
           await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 6000);
         }
         await waitFor(() => !doc()?.querySelector('button[aria-label="Anhalten"]'), 25000, 300);
@@ -289,8 +290,9 @@ export function DemoRegie() {
         </ol>
         <span className="ml-auto flex items-center gap-2 text-[14px]">
           {scene < 0 ? (
-            <button type="button" onClick={start} disabled={busy} className="h-11 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
-              {busy ? "Bereitet vor …" : "▶ Demo starten"}
+            <button type="button" onClick={start} disabled={busy} className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
+              {!busy && <MIcon name="play" size={18} />}
+              {busy ? "Bereitet vor …" : "Demo starten"}
             </button>
           ) : (
             <>
