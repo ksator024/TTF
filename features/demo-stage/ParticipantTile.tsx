@@ -7,10 +7,10 @@ import { renderFor, renderKey, type StageRendering } from "./render";
 import { replyLabel } from "./replies";
 
 const SITUATION: Record<Situation, { icon: string; label: string }> = {
-  default: { icon: "💻", label: "Schreibtisch" },
+  default: { icon: "💻", label: "Normal" },
   driving: { icon: "🚗", label: "Auto" },
   meeting: { icon: "👥", label: "Meeting" },
-  busy: { icon: "⏱️", label: "Wenig Zeit" },
+  busy: { icon: "🚴", label: "Sport" },
 };
 
 const NEED: Record<string, string> = { text: "Text", audio: "Hören", visual: "Visuell" };

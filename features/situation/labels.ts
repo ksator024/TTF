@@ -5,13 +5,13 @@ export const SITUATIONS: Situation[] = ["default", "driving", "meeting", "busy"]
 
 const LABELS: Record<"de" | "en", Record<Situation, { label: string; icon: string }>> = {
   de: {
-    default: { label: "Schreibtisch", icon: "💻" },
+    default: { label: "Normal", icon: "💻" },
     driving: { label: "Auto", icon: "🚗" },
     meeting: { label: "Meeting", icon: "👥" },
     busy: { label: "Sport", icon: "🚴" },
   },
   en: {
-    default: { label: "Desk", icon: "💻" },
+    default: { label: "Normal", icon: "💻" },
     driving: { label: "Driving", icon: "🚗" },
     meeting: { label: "Meeting", icon: "👥" },
     busy: { label: "Sport", icon: "🚴" },
