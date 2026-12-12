@@ -74,10 +74,18 @@ test("live: English and noon deadline", async () => {
 
 test("reject malformed inputs", async () => {
   for (const body of [null, {}, { ...participants, text:"test", recipientIds:[] },
+    { ...participants, text:"test", recipientIds:[participants.senderId] },
+    { ...participants, text:"test", recipientIds:["p2", participants.senderId] },
     { ...participants, original:{text:"test",medium:"other"} },
     { ...participants, original:{text:"test",medium:"text",language:"de_??"} },
     { ...participants, original:{text:"test",medium:"speech",audioUrl:42} },
     ...[17,"  ","x".repeat(4001)].map(text => ({ ...participants, text }))]) {
     assert.equal((await post(body)).status,400);
   }
+  const oversized = new Request("http://localhost/api/f/intent-extract", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "x".repeat(24001),
+  });
+  assert.equal((await feature.api.POST(oversized, { path: [] })).status, 413);
 });

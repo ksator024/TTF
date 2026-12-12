@@ -54,7 +54,9 @@ function parseInput(body: unknown): Pick<Intent, "original" | "senderId" | "reci
     if (!nonempty(audioUrl)) return null;
     original.audioUrl = audioUrl;
   }
-  return { senderId, recipientIds: [...new Set(recipientIds)], original };
+  const uniqueRecipients = [...new Set(recipientIds)];
+  if (uniqueRecipients.includes(senderId)) return null;
+  return { senderId, recipientIds: uniqueRecipients, original };
 }
 
 function validDeadline(value: unknown): value is string {
@@ -67,7 +69,9 @@ function validDeadline(value: unknown): value is string {
 function contextItem(item: unknown): ContextItem {
   if (!object(item) || !nonempty(item.label) || !nonempty(item.value)) throw new Error("Invalid context");
   const { label, value, icon } = item;
-  return nonempty(icon) ? { label, value, icon } : { label, value };
+  return nonempty(icon)
+    ? { label: label.trim(), value: value.trim(), icon: icon.trim() }
+    : { label: label.trim(), value: value.trim() };
 }
 
 type Extracted = Pick<Intent, "kind" | "topic" | "summary" | "language" | "deadline" | "context" | "emotion" | "options">;
@@ -80,12 +84,16 @@ function parseExtraction(content: string): Extracted {
     !nonempty(topic) || !nonempty(summary) || !validLanguage(language) || !Array.isArray(context) ||
     (kind !== "yes_no" && kind !== "info" && kind !== "choice") ||
     !object(emotion) || !nonempty(emotion.label) || typeof emotion.intensity !== "number" ||
-    emotion.intensity < 0 || emotion.intensity > 1
+    !Number.isFinite(emotion.intensity) || emotion.intensity < 0 || emotion.intensity > 1
   ) throw new Error("Invalid intent");
 
   const fields: Extracted = {
-    topic, kind, summary, language, context: context.map(contextItem),
-    emotion: { label: emotion.label, intensity: emotion.intensity },
+    topic: topic.trim(),
+    kind,
+    summary: summary.trim(),
+    language: language.trim(),
+    context: context.map(contextItem),
+    emotion: { label: emotion.label.trim(), intensity: emotion.intensity },
   };
   if (deadline != null) {
     if (!validDeadline(deadline)) throw new Error("Invalid deadline");
@@ -103,7 +111,26 @@ function parseExtraction(content: string): Extracted {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const input = parseInput(await request.json().catch(() => null));
+  const raw = await request.text();
+  if (raw.length > 2_500_000) {
+    return Response.json({ error: "Anfrage zu groß." }, { status: 413 });
+  }
+  if (raw.length > 24000 && !raw.includes("data:audio/")) {
+    return Response.json({ error: "Anfrage zu groß." }, { status: 413 });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+  if (raw.length > 24000) {
+    const audioUrl = object(parsed) && object(parsed.original) ? parsed.original.audioUrl : undefined;
+    if (typeof audioUrl !== "string" || !/^data:audio\//i.test(audioUrl) || raw.length - audioUrl.length > 24000) {
+      return Response.json({ error: "Anfrage zu groß." }, { status: 413 });
+    }
+  }
+  const input = parseInput(parsed);
   if (!input) {
     return Response.json({ error: "Absender, Empfänger und Text (1–4000 Zeichen) erforderlich." }, { status: 400 });
   }
@@ -138,8 +165,10 @@ export async function POST(request: Request): Promise<Response> {
       return Response.json({ error: "DeepSeek ist nicht verfügbar." }, { status });
     }
     const result = await response.json();
-    const choice = result.choices[0];
-    if (choice.finish_reason !== "stop") throw new Error("Incomplete extraction");
+    const choice = result?.choices?.[0];
+    if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
+      throw new Error("Incomplete extraction");
+    }
     const intent: Intent = {
       ...parseExtraction(choice.message.content),
       ...input,
