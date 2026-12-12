@@ -22,3 +22,6 @@ Beamer-Seite **`/demo`** für die Jury-Demo: eine Seite, zwei echte Messenger ne
 - Optionen: `/demo?von=<absender>&an=<empfänger>&stimme=<voiceId>&franz=0.8&slide=<url>`.
 - Steuert die Messenger nur von außen (gleiche Origin), ändert nichts an anderen Features.
 - **Sprache:** Die Oberfläche von /demo ist Englisch; nur Franz' Nachrichten sind Deutsch. Die Selektoren auf den Messenger (`Neuer Chat`, `Nachricht`, `Senden`, `Anhalten`) bleiben deutsch, weil der Messenger sie so rendert.
+- **Pitch vor der Demo:** /demo startet mit den 5 Pitch-Slides (`pitch/1–5.png`, aus meant-pitch.pptx). Vor/zurück mit
+  Pfeilen oder Presenter, Klick = vor, Escape blendet aus. Nach der letzten Slide kommt die Demo; Pfeil zurück vor dem
+  Start holt die letzte Pitch-Slide wieder.
