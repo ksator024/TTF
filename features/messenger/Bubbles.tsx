@@ -53,9 +53,9 @@ function deadlineText(iso?: string) {
 function hintFor(r: Shown, intent: Intent): string | null {
   if (r.isFallback || intent.isFallback) return "Original";
   if (base(r.language) && base(intent.original.language ?? intent.language) && base(r.language) !== base(intent.original.language ?? intent.language)) {
-    return "übersetzt";
+    return "translated";
   }
-  if (r.text.length < intent.original.text.length * 0.8) return "gekürzt";
+  if (r.text.length < intent.original.text.length * 0.8) return "shortened";
   return null;
 }
 
@@ -95,12 +95,12 @@ function OriginalPanel({ intent }: { intent: Intent }) {
               e.stopPropagation();
               toggle();
             }}
-            aria-label={playing ? "Original anhalten" : "Original anhören"}
+            aria-label={playing ? "Pause original" : "Play original"}
             className={cx("flex h-[30px] w-[30px] items-center justify-center rounded-full bg-accent text-on-accent", PRESS)}
           >
             <MIcon name={playing ? "pause" : "play"} size={14} />
           </button>
-          <span className="text-[13px] text-muted">Originalaufnahme</span>
+          <span className="text-[13px] text-muted">Original recording</span>
         </span>
       )}
       <span className="text-[15px] leading-[21px]">{intent.original.text}</span>
@@ -232,7 +232,7 @@ function VoiceBubble({
         <button
           type="button"
           onClick={play}
-          aria-label={state === "idle" ? `Sprachnachricht von ${firstName(sender?.name)} abspielen` : "Anhalten"}
+          aria-label={state === "idle" ? `Play voice message from ${firstName(sender?.name)}` : "Pause"}
           className={cx("flex h-[38px] w-[38px] flex-none items-center justify-center rounded-full bg-accent text-on-accent", PRESS)}
         >
           <MIcon name={state === "idle" ? "play" : "pause"} size={16} />
@@ -343,7 +343,7 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
           isFallback: true,
         };
   const hint = hintFor(rendering, intent);
-  const failed = error ? <span role="alert" className="mt-1 block text-[12px] text-urgent">Nicht gesendet. Nochmal tippen.</span> : null;
+  const failed = error ? <span role="alert" className="mt-1 block text-[12px] text-urgent">Not sent. Tap again.</span> : null;
 
   if (rendering.adapterId === "output-voice") {
     return (
@@ -460,7 +460,7 @@ function Delivery({ intent, profile, api }: { intent: Intent; profile: Profile; 
         <span className="flex items-baseline gap-2">
           <span className="flex-1 truncate text-[14px] font-semibold">{firstName(profile.name)}</span>
           <span className={cx("text-[12px]", reply ? "font-semibold text-accent" : "text-muted")}>
-            {reply ? replyText(reply, intent, api.me?.language) : "offen"}
+            {reply ? replyText(reply, intent, api.me?.language) : "open"}
           </span>
         </span>
         {!state || state.status === "loading" ? (
