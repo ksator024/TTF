@@ -330,13 +330,13 @@ export function DemoRegie() {
       if (!s) return;
       if (s.situation === "driving") {
         // Memo muss bei Fabio laufen und fertig sein.
-        const started = await waitFor(() => buttonByLabel(doc(), PAUSE), 8000);
+        const started = await waitFor(() => buttonByLabel(doc(), PAUSE), 30000);
         if (!started) {
           buttonByLabel(doc(), PLAY_VOICE)?.click();
           setStatus("Voice memo playing");
-          await waitFor(() => buttonByLabel(doc(), PAUSE), 6000);
+          await waitFor(() => buttonByLabel(doc(), PAUSE), 30000);
         }
-        await waitFor(() => !buttonByLabel(doc(), PAUSE), 25000, 300);
+        await waitFor(() => !buttonByLabel(doc(), PAUSE), 120000, 300);
         setStatus("Memo done");
         nextAfter(s);
         return;
