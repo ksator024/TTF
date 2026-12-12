@@ -115,13 +115,17 @@ test("isFatalSpeechError ignores canceled and interrupted utterances", () => {
   assert.equal(isFatalSpeechError(undefined), true);
 });
 
-test("voiceRequestPayload trims text, passes language, and includes optional voiceId", () => {
+test("voiceRequestPayload trims text, passes language, and includes optional voiceId and senderName", () => {
   assert.deepEqual(
-    voiceRequestPayload("  Hallo Team  ", { language: "de-AT", voiceId: "EXAVITQu4vr4xnSDxMaL" }),
-    { text: "Hallo Team", language: "de-AT", voiceId: "EXAVITQu4vr4xnSDxMaL" },
+    voiceRequestPayload("  Hallo Team  ", { name: "Anna", language: "de-AT", voiceId: "EXAVITQu4vr4xnSDxMaL" }),
+    { text: "Hallo Team", language: "de-AT", voiceId: "EXAVITQu4vr4xnSDxMaL", senderName: "Anna" },
   );
   assert.deepEqual(
-    voiceRequestPayload("Status update", { language: "en-GB" }),
-    { text: "Status update", language: "en-GB" },
+    voiceRequestPayload("Status update", { name: "David", language: "en-GB" }),
+    { text: "Status update", language: "en-GB", senderName: "David" },
+  );
+  assert.deepEqual(
+    voiceRequestPayload("Kurzinfo", { language: "de" }),
+    { text: "Kurzinfo", language: "de" },
   );
 });

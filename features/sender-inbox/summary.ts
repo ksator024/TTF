@@ -4,11 +4,15 @@ export function isFatalSpeechError(error?: string): boolean {
   return error !== "canceled" && error !== "interrupted";
 }
 
-export function voiceRequestPayload(text: string, profile: Pick<Profile, "voiceId" | "language">) {
+export function voiceRequestPayload(
+  text: string,
+  profile: Pick<Profile, "voiceId" | "language"> & Partial<Pick<Profile, "name">>,
+) {
   return {
     text: text.trim(),
     language: profile.language,
     ...(profile.voiceId ? { voiceId: profile.voiceId } : {}),
+    ...(profile.name?.trim() ? { senderName: profile.name.trim() } : {}),
   };
 }
 
