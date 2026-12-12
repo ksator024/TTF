@@ -13,3 +13,6 @@
 | 2026-12-12 | Keine Demo-Simulation: Profile statt fester Personen, Situation manuell, Login nur per Profil-Link | System soll auch außerhalb der Demo funktionieren; echte Auth später | A |
 | 2026-12-12 | Gesten statt DGS-Erkennung (👍/👎/✋) | volle Gebärdenerkennung in 7 h nicht machbar; im Pitch ehrlich benennen | A |
 | 2026-12-12 | Kein Apple-Native | zweiter Stack + Signing zu teuer, Safari kann Mikro/Kamera/Audio | A |
+| 2026-12-12 | Team: 3 Tech (ksator024 = A, Kaknase = LLM, miles632 = Medien) + 2 Branding/UI (xxmatze101xx ≈ B, sevsio ≈ D); Rollen B/D locker | tatsächliche Besetzung | A |
+| 2026-12-12 | Issues beim Kickoff vorab zugewiesen statt erst per `/task` | Tech-Kapazität knapp, klare Startwelle; `/task` funktioniert mit eigener Zuweisung weiter | A |
+| 2026-12-12 | Kürzungen: #33 in #32 aufgegangen · #15 Geste nur wenn Spike bis Halbzeit läuft (sonst Buttons) · #37 zuerst nur Text | ~12 h Tech-Kapazität statt ~17 h geplant | A |
