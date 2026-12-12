@@ -1,0 +1,9 @@
+# inbox · Eingang (System-Chat)
+
+Eingehende Mail oder Anruf-Transkript einfügen → dieselbe Pipeline wie eine normale Nachricht:
+`/api/f/intent-extract` (Absicht) → `/api/f/messenger/render` je Empfänger (Form + Sprache des Profils).
+
+- **Standardmäßig aus** (`enabled: false`) – Demo-Pfad bleibt unberührt.
+- Öffnen: `/r/<profil>?flags=inbox` → Bereich „📥 Eingang“ unten auf der Seite.
+- Speichert nichts (kein `createIntent`), ruft nur bestehende APIs auf; ändert keine anderen Features.
+- Zwei Beispiele per Klick (fiktiv): englische Kundenmail zu Lieferverzug, kurzes Anruf-Transkript einer Spedition.
