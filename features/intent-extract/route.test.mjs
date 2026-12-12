@@ -72,6 +72,18 @@ test("live: English and noon deadline", async () => {
   assert.equal(intent.kind,"yes_no");
 });
 
+test("live: multi-question message extracts concrete points instead of meta-summary", async () => {
+  const text = "ey B, ich wollte dich wegen unseres geplanten Wochenendes am See noch ein paar Dinge fragen. Hast du am Freitag schon ab 14 Uhr Zeit? Könntest du mich eventuell von zu Hause abholen, falls mein Auto bis dahin noch in der Werkstatt ist? Hast du eigentlich schon mit den anderen über die Übernachtung gesprochen? Sind alle damit einverstanden, dass wir zwei Nächte bleiben? Wäre es für dich in Ordnung, wenn wir die Kosten für den Campingplatz gleichmäßig auf alle aufteilen? Außerdem wollte ich wissen, ob du deinen Grill mitnehmen kannst. Hast du noch genügend Gas dafür? Könntest du dich auch um die Getränke kümmern, wenn ich dafür den restlichen Einkauf übernehme? Falls das Wetter schlechter wird als vorhergesagt, würdest du trotzdem mitkommen? Sollen wir vorsichtshalber nach einer überdachten Alternative suchen? Ach ja, hast du daran gedacht, dass wir am Sonntag spätestens um 16 Uhr wieder zu Hause sein müssen? Wäre es für dich machbar, bereits um 11 Uhr abzureisen? Liebe Grüße A";
+  const intent = await extract({ text, medium: "text", language: "de" });
+  assert.doesNotMatch(intent.summary, /^(mehrere|einige|verschiedene)\s+fragen/i);
+  assert.ok(intent.context.length >= 6, `Erwartet >= 6 Kontext-Punkte, erhalten: ${intent.context.length}`);
+  const joined = [intent.summary, ...intent.context.map(c => c.value)].join(" | ");
+  for (const pattern of [/14:00/, /11:00/, /16:00/, /grill/i, /getränke/i, /kosten|camping/i, /abhol|auto/i]) {
+    assert.match(joined, pattern, `Fehlender Punkt ${pattern} in: ${joined}`);
+  }
+  console.log("MULTI_EXTRACT:", JSON.stringify({ topic: intent.topic, kind: intent.kind, summary: intent.summary, context: intent.context }));
+});
+
 test("reject malformed inputs", async () => {
   for (const body of [null, {}, { ...participants, text:"test", recipientIds:[] },
     { ...participants, text:"test", recipientIds:[participants.senderId] },
