@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Profile, Rendering } from "@/core/contract";
 import { VoicePlayer, type PlayResult } from "./client/player";
-import { toVoiceRequest } from "./adapter";
+import { toVoiceRequest } from "./speech";
 
 type Props = {
   /** Neuestes Rendering mit medium "speech" für dieses Profil. */
