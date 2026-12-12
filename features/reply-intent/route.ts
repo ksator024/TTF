@@ -18,6 +18,12 @@ function allowed(kind: Intent["kind"], answer: unknown): answer is ReplyAnswer {
   return kind === "choice" && (answer === "choice" || answer === "counter");
 }
 
+function validAudioUrl(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (typeof value !== "string" || value.trim().length === 0) return false;
+  return /^data:audio\//i.test(value) ? value.length <= 2_000_000 : value.length <= 4000;
+}
+
 function valid(input: ReplyRequest | null): input is ReplyRequest {
   if (!input?.intent || !input.original) return false;
   const { intent, original, fromId, answer, optionId } = input;
@@ -26,7 +32,7 @@ function valid(input: ReplyRequest | null): input is ReplyRequest {
       !["yes_no","choice","info"].includes(intent.kind) ||
       !Array.isArray(intent.context) || !intent.context.every(c => text(c?.label) && text(c.value)) ||
       !text(original.text) || !["text","speech","gesture","button","visual"].includes(original.medium) ||
-      (original.audioUrl !== undefined && !text(original.audioUrl)) ||
+      !validAudioUrl(original.audioUrl) ||
       (original.language !== undefined && !text(original.language, 64))) return false;
   try {
     Intl.getCanonicalLocales([intent.language, original.language ?? intent.language]);
@@ -106,8 +112,10 @@ async function classify({intent, original}: ReplyRequest, key: string, signal: A
     }),
   });
   if (!response.ok) return response.status === 429 ? 503 : 502;
-  const choice = (await response.json()).choices[0];
-  if (choice.finish_reason !== "stop") throw new Error("Incomplete reply");
+  const choice = (await response.json())?.choices?.[0];
+  if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
+    throw new Error("Incomplete reply");
+  }
   return parseDecision(choice.message.content, intent);
 }
 
@@ -117,9 +125,20 @@ function failed(status: number) {
 
 export async function POST(request: Request): Promise<Response> {
   const raw = await request.text();
-  if (raw.length > 24000) return Response.json({ error: "Anfrage zu groß." }, { status: 413 });
+  if (raw.length > 2_500_000) return Response.json({ error: "Anfrage zu groß." }, { status: 413 });
+  if (raw.length > 24000 && !raw.includes("data:audio/")) {
+    return Response.json({ error: "Anfrage zu groß." }, { status: 413 });
+  }
   let input: ReplyRequest | null;
   try { input = JSON.parse(raw); } catch { input = null; }
+  if (raw.length > 24000) {
+    let audioBytes = 0;
+    const replyAudio = input?.original?.audioUrl;
+    if (typeof replyAudio === "string" && /^data:audio\//i.test(replyAudio)) audioBytes += replyAudio.length;
+    const intentAudio = input?.intent?.original?.audioUrl;
+    if (typeof intentAudio === "string" && /^data:audio\//i.test(intentAudio)) audioBytes += intentAudio.length;
+    if (raw.length - audioBytes > 24000) return Response.json({ error: "Anfrage zu groß." }, { status: 413 });
+  }
   if (!valid(input)) return Response.json({ error: "Nachricht oder Antwort ungültig." }, { status: 400 });
 
   const {intent, fromId, answer, optionId} = input;
