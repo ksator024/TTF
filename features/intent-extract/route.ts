@@ -12,6 +12,12 @@ Beispiel für "Geht Dienstag 14 Uhr zum Essen im Park?":
   Alternativen gelten. Auch Zeiten oder Orte zur Auswahl gehören ausschließlich in options.
 - context: Liste von Details mit label und value, getrennt für Ort, Zeit und Bedingungen. Ohne Details [].
   Bewahre Verneinungen und Unsicherheit in der Zusammenfassung. Mache aus Vermutungen keine Zusagen.
+- Bei Nachrichten mit mehreren offenen Fragen oder Aufgaben: keine vage Meta-Zusammenfassung ("Mehrere Fragen zu ...").
+  Formuliere in summary eine direkte, konkrete Bitte oder Frage an den Empfänger.
+  Extrahiere jeden einzelnen offenen Punkt bzw. jede Bedingung als eigenen kurzen, aus sich heraus verständlichen context-Eintrag
+  (value muss ohne label verständlich sein, z. B. {"label":"Abholung","value":"Abholen, falls Auto in Werkstatt?"},
+  {"label":"Grill","value":"Grill + genug Gas mitnehmen?"}).
+  Schreibe Anzahlen als Ziffern (z. B. "2 Nächte") und Uhrzeiten als HH:mm (z. B. "14:00").
 - deadline: Nur die Antwortfrist als ISO-8601-Zeitstempel mit Zeitzone, sonst null. Terminzeiten gehören in context.
   Tagesbezug aus der Nachricht, bei alleiniger Uhrzeit nächstes Vorkommen in Europe/Vienna.
   Im Arbeitskontext bedeutet "bis drei Bescheid" 15:00 Ortszeit. Sommer-/Winterzeit beachten.
