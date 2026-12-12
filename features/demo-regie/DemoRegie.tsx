@@ -10,6 +10,14 @@ import { MIcon } from "@/features/messenger/icons";
 import { DEMO_VOICE } from "@/features/messenger/seed";
 import { clearChat } from "./clear";
 import { QR_PATH, QR_SIZE, QR_URL } from "./qr";
+import p1 from "./pitch/1.png";
+import p2 from "./pitch/2.png";
+import p3 from "./pitch/3.png";
+import p4 from "./pitch/4.png";
+import p5 from "./pitch/5.png";
+
+/** Pitch-Slides vor der Demo (aus meant-pitch.pptx exportiert). */
+const PITCH = [p1, p2, p3, p4, p5].map((p) => p.src);
 import { DEFAULT_SCRIPT, FABIO_LINES, SCENES, SLIDE_SRC, type Scene } from "./script";
 
 const SEND_AFTER = 4300; // Banner bei Fabio erst lesen lassen
@@ -95,6 +103,12 @@ export function DemoRegie() {
   const [busy, setBusy] = useState(false);
   /** 0 = aus, 1 = Schluss-Slide, 2 = QR-Code. */
   const [slide, setSlide] = useState(0);
+  /** Pitch vor der Demo: Index der gezeigten Slide, -1 = ausgeblendet. Startet mit der ersten. */
+  const [pitch, setPitch] = useState(0);
+  const pitchRef = useRef(0);
+  useEffect(() => {
+    pitchRef.current = pitch;
+  }, [pitch]);
   const [slideOk, setSlideOk] = useState(true);
   const [scale, setScale] = useState(1);
   const stage = useRef<HTMLDivElement>(null);
@@ -202,6 +216,18 @@ export function DemoRegie() {
     const onKey = (e: KeyboardEvent) => {
       const next = e.key === "PageDown" || e.key === "ArrowRight" || e.key === "ArrowDown";
       const back = e.key === "PageUp" || e.key === "ArrowLeft" || e.key === "ArrowUp";
+      // Pitch vor der Demo: vor/zurück durch die Slides, nach der letzten geht es zur Demo.
+      if (pitchRef.current >= 0) {
+        if (next) setPitch((v) => (v + 1 >= PITCH.length ? -1 : v + 1));
+        else if (back) setPitch((v) => Math.max(0, v - 1));
+        else if (e.key === "Escape") setPitch(-1);
+        if (next || back) e.preventDefault();
+        return;
+      }
+      if (back && sceneRef.current < 0 && slide === 0) {
+        setPitch(PITCH.length - 1);
+        return;
+      }
       if (e.key === "Escape") setSlide(0);
       // Vor: nach der letzten Szene Slide, dann QR. Zurück: QR → Slide → aus.
       else if (next) setSlide((v) => (v === 0 ? (sceneRef.current >= SCENES.length - 1 ? 1 : 0) : 2));
@@ -210,7 +236,7 @@ export function DemoRegie() {
     const wins = [window, main.current?.contentWindow, side.current?.contentWindow].filter((w): w is Window => !!w);
     wins.forEach((w) => w.addEventListener("keydown", onKey));
     return () => wins.forEach((w) => w.removeEventListener("keydown", onKey));
-  }, [ids, scene]);
+  }, [ids, scene, slide]);
 
   /* ---------- Szene setzen ---------- */
   const goto = useCallback(
@@ -440,6 +466,22 @@ export function DemoRegie() {
           </section>
         ))}
       </div>
+
+      {pitch >= 0 && (
+        <button
+          type="button"
+          onClick={() => setPitch((v) => (v + 1 >= PITCH.length ? -1 : v + 1))}
+          aria-label={`Pitch slide ${pitch + 1} of ${PITCH.length}, next`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={PITCH[pitch]} alt={`Pitch slide ${pitch + 1}`} className="h-full w-full object-contain" />
+          {PITCH.map((src) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt="" aria-hidden="true" className="hidden" />
+          ))}
+        </button>
+      )}
 
       {slide > 0 && (
         <button
