@@ -113,14 +113,14 @@ export function wrongTargetLanguage(sourceLang: string, targetLang: string, text
   const src = sourceLang.split("-")[0].toLowerCase();
   const dst = targetLang.split("-")[0].toLowerCase();
   if (src === dst) return false;
+  if (src === "de" && DE_WEEKDAYS.test(text)) return true;
+  if (src === "en" && EN_WEEKDAYS.test(text)) return true;
   if (!((src === "de" && dst === "en") || (src === "en" && dst === "de"))) return false;
   const deHits = (text.match(DE_MARKERS) ?? []).length;
   const enHits = (text.match(EN_MARKERS) ?? []).length;
   if (dst === "en") {
-    if (DE_WEEKDAYS.test(text)) return true;
     return (deHits >= 2 && enHits === 0) || (deHits >= 3 && deHits > enHits);
   }
-  if (EN_WEEKDAYS.test(text)) return true;
   return (enHits >= 2 && deHits === 0) || (enHits >= 3 && enHits > deHits);
 }
 
