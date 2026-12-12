@@ -6,6 +6,7 @@ import { allProfiles } from "@/core/registry/profiles";
 import { Onboarding } from "@/features/profiles/Onboarding";
 import { Wordmark } from "@/design/brand";
 import { SEED_IDS } from "@/features/messenger/seed";
+import { JuryStart } from "@/features/messenger/JuryStart";
 
 /**
  * Einstieg (#88): `HomePanel`s der aktiven Features (z. B. profiles → Onboarding),
@@ -36,7 +37,13 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
         <p className="text-muted">Nachrichten, die so ankommen, wie du sie gerade brauchst.</p>
       </header>
 
-      <section className="flex flex-col gap-5 rounded-3xl border border-line bg-surface p-6">
+      <section className="rounded-3xl border-2 border-accent bg-surface p-6 shadow-card">
+        <JuryStart />
+      </section>
+
+      <details className="group rounded-3xl border border-line bg-surface p-6">
+        <summary className="cursor-pointer text-lg font-semibold">Eigenes Profil anlegen oder anmelden</summary>
+        <div className="mt-5 flex flex-col gap-5">
         {panels.map(({ id, HomePanel }) =>
           HomePanel ? (
             <div key={id} data-feature={id}>
@@ -49,7 +56,8 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
             <Onboarding />
           </div>
         )}
-      </section>
+        </div>
+      </details>
 
       {team.length > 0 && (
         <nav aria-label="Testprofile" className="flex flex-col items-center gap-3 text-sm text-muted">

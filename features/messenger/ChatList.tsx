@@ -8,9 +8,10 @@ import { changeSituation } from "@/features/situation/seed";
 import { Avatar } from "./Bubbles";
 import { MIcon, type MIconName } from "./icons";
 import { ModeLine } from "./ModeBanner";
-import { firstName, modeInfo, replyText, SITUATION_TEXT, time, type Conversation } from "./model";
+import { firstName, intentKey, modeInfo, replyText, SITUATION_TEXT, time, type Conversation } from "./model";
 import { isListed } from "./seed";
 import type { MessengerApi } from "./useMessenger";
+import { useSendMedium, type SendMedium } from "./sendMedium";
 
 const ROUND = "flex h-11 w-11 flex-none items-center justify-center rounded-full transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease)] active:scale-[.97]";
 const SIT_ICON: Record<Situation, MIconName> = { default: "desk", meeting: "meeting", driving: "move", busy: "busy" };
@@ -23,7 +24,7 @@ export function openFor(conv: Conversation, me: string, api: MessengerApi): Inte
       i.senderId !== me &&
       i.recipientIds.includes(me) &&
       i.kind !== "info" &&
-      [i.senderId, ...i.recipientIds].sort().join(",") === conv.key &&
+      intentKey(i) === conv.key &&
       !api.replies.some((r) => r.intentId === i.id && r.fromId === me),
   );
 }
@@ -54,7 +55,38 @@ const MEDIA: { need: Need; label: string }[] = [
   { need: "visual", label: "Karte" },
 ];
 
-/** In „Normal“: wie neue Nachrichten ankommen. Setzt needs[0], die übrigen bleiben dahinter. */
+const SEND: { id: SendMedium; label: string }[] = [
+  { id: "text", label: "Tippen" },
+  { id: "speech", label: "Sprache" },
+];
+
+/** Umschalter mit Beschriftung links, z. B. „Empfangen: Text | Sprache | Karte“. */
+export function Segmented<T extends string>({ label, options, value, onPick }: { label: string; options: { id: T; label: string }[]; value: T; onPick: (v: T) => void }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="w-[76px] flex-none text-[13px] text-muted">{label}</span>
+      <div role="radiogroup" aria-label={label} className="flex flex-1 rounded-full border border-line bg-surface p-1">
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={value === o.id}
+            onClick={() => onPick(o.id)}
+            className={cx(
+              "flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-semibold transition-colors duration-[var(--dur-fast)] ease-[var(--ease)]",
+              value === o.id ? "bg-accent text-on-accent" : "text-ink hover:bg-surface-2",
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** In „Normal“: wie neue Nachrichten ankommen und wie ich antworte. Setzt needs[0], die übrigen bleiben dahinter. */
 function MediaPicker({ me, api }: { me: Profile; api: MessengerApi }) {
   const [error, setError] = useState(false);
   const current = me.needs[0];
@@ -71,28 +103,11 @@ function MediaPicker({ me, api }: { me: Profile; api: MessengerApi }) {
       setError(true);
     }
   };
+  const [send, setSend] = useSendMedium(me.id);
   return (
     <div className="mt-3 flex flex-col gap-1.5">
-      <div className="flex items-center gap-3">
-        <span className="text-[13px] text-muted">Neues kommt als</span>
-        <div role="radiogroup" aria-label="Neues kommt als" className="flex flex-1 rounded-full border border-line bg-surface p-1">
-          {MEDIA.map((m) => (
-            <button
-              key={m.need}
-              type="button"
-              role="radio"
-              aria-checked={current === m.need}
-              onClick={() => void pick(m.need)}
-              className={cx(
-                "flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-semibold transition-colors duration-[var(--dur-fast)] ease-[var(--ease)]",
-                current === m.need ? "bg-accent text-on-accent" : "text-ink hover:bg-surface-2",
-              )}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Segmented label="Empfangen" options={MEDIA.map((m) => ({ id: m.need, label: m.label }))} value={current} onPick={(n) => void pick(n)} />
+      <Segmented label="Senden" options={SEND} value={send} onPick={setSend} />
       {error && (
         <p role="alert" className="text-[13px] text-urgent">
           Nicht gespeichert. Nochmal tippen.
@@ -254,7 +269,8 @@ export function ChatList({
   const openCount = withOpen.filter((x) => x.open.length).length;
   const shown = filter === "open" ? withOpen.filter((x) => x.open.length) : withOpen;
   const sit = SITUATION_TEXT[me.situation];
-  const mode = modeInfo(me.situation, me.needs);
+  const [send] = useSendMedium(me.id);
+  const mode = modeInfo(me.situation, me.needs, send);
 
   // Vorschau in der eigenen Darstellung: letzte eingehende Nachricht je Chat vorbereiten.
   useEffect(() => {

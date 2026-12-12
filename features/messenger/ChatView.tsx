@@ -6,7 +6,8 @@ import { cx } from "@/design/ui";
 import { inputSpeech, speechErrorMessage } from "@/features/input-speech/input";
 import { Avatar, IncomingIntent, OutgoingIntent, PendingBubble, ReplyBubble } from "./Bubbles";
 import { MIcon, type MIconName } from "./icons";
-import { firstName, intentKey, SITUATION_TEXT, type Conversation } from "./model";
+import { useSendMedium } from "./sendMedium";
+import { convKey, firstName, intentKey, SITUATION_TEXT, type Conversation } from "./model";
 import { SEED_GROUPS } from "./seed";
 import type { MessengerApi, Pending } from "./useMessenger";
 
@@ -63,6 +64,8 @@ function Composer({ me, conv, api }: { me: Profile; conv: Conversation; api: Mes
   const [seconds, setSeconds] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const others = conv.members.filter((m) => m !== me.id);
+  const [send] = useSendMedium(me.id);
+  const speechFirst = me.situation === "default" && send === "speech";
   const placeholder = conv.isGroup ? `Nachricht an ${conv.name}` : `Nachricht an ${firstName(api.people.get(others[0] ?? "")?.name)}`;
 
   useEffect(() => {
@@ -125,6 +128,22 @@ function Composer({ me, conv, api }: { me: Profile; conv: Conversation; api: Mes
     );
   }
 
+  if (speechFirst) {
+    return (
+      <footer className="flex flex-col bg-bg px-2.5 pb-[max(env(safe-area-inset-bottom),12px)] pt-2">
+        {notice && (
+          <p role="status" className="mb-1.5 px-3 text-[13px] text-urgent">
+            {notice}
+          </p>
+        )}
+        <button type="button" onClick={startRec} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[16px] font-semibold text-on-accent">
+          <MIcon name="mic" size={20} />
+          Sprachnachricht aufnehmen
+        </button>
+      </footer>
+    );
+  }
+
   return (
     <footer className="flex flex-col bg-bg px-2.5 pb-[max(env(safe-area-inset-bottom),12px)] pt-2">
       {notice && (
@@ -179,7 +198,7 @@ export function ChatView({ me, conv, api, onBack }: { me: Profile; conv: Convers
     const list: Item[] = [
       ...inConv.map((intent) => ({ type: "intent" as const, at: intent.createdAt, intent })),
       ...api.replies.filter((r) => ids.has(r.intentId)).map((reply) => ({ type: "reply" as const, at: reply.createdAt, reply, intent: ids.get(reply.intentId) })),
-      ...api.pending.filter((p) => p.members.slice().sort().join(",") === conv.key).map((pending) => ({ type: "pending" as const, at: pending.createdAt, pending })),
+      ...api.pending.filter((p) => convKey(p.members) === conv.key).map((pending) => ({ type: "pending" as const, at: pending.createdAt, pending })),
     ];
     return list.sort((a, b) => a.at.localeCompare(b.at));
   }, [api.intents, api.replies, api.pending, conv.key]);
