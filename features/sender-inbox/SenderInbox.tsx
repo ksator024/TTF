@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
-import { shouldShowSummary, summarize } from "./summary";
+import { isFatalSpeechError, shouldShowSummary, summarize } from "./summary";
 import { answers, sent, useLive } from "./useLive";
 import styles from "./inbox.module.css";
 
@@ -140,7 +140,9 @@ function ReadAloud({ text, en }: { text: string; en: boolean }) {
     window.speechSynthesis.cancel();
     const line = new SpeechSynthesisUtterance(text);
     line.lang = en ? "en-GB" : "de-AT";
-    line.onerror = () => setError(true);
+    line.onerror = (event) => {
+      if (isFatalSpeechError(event.error)) setError(true);
+    };
     window.speechSynthesis.speak(line);
   }
   return error ? <small>{en ? "Audio unavailable" : "Vorlesen nicht verfügbar"}</small> :
