@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Profile } from "@/core/contract";
 import { getProfile, onIntent, onReply, setSituation, updateProfile, upsertProfiles } from "@/core/data";
+import { MIcon } from "@/features/messenger/icons";
 import { DEMO_VOICE } from "@/features/messenger/seed";
 import { clearChat } from "./clear";
 import { DEFAULT_SCRIPT, FABIO_LINES, SCENES, SLIDE_SRC, type Scene } from "./script";
@@ -297,7 +298,7 @@ export function DemoRegie() {
         const started = await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 8000);
         if (!started) {
           [...(doc()?.querySelectorAll<HTMLButtonElement>('button[aria-label^="Sprachnachricht von"]') ?? [])].pop()?.click();
-          setStatus("Memo per ▶ gestartet");
+          setStatus("Sprachmemo gestartet");
           await waitFor(() => doc()?.querySelector('button[aria-label="Anhalten"]'), 6000);
         }
         await waitFor(() => !doc()?.querySelector('button[aria-label="Anhalten"]'), 25000, 300);
@@ -381,14 +382,16 @@ export function DemoRegie() {
               aria-pressed={slide}
               className={"flex h-12 items-center gap-2.5 rounded-full px-5 text-[19px] font-semibold " + (slide ? "bg-brand-green text-white" : "bg-surface-2 text-muted")}
             >
-              {slide ? "Slide aus" : "▶ Slide"}
+              {!slide && <MIcon name="play" />}
+              {slide ? "Slide aus" : "Slide"}
             </button>
           </li>
         </ol>
         <span className="ml-auto flex items-center gap-2 text-[14px]">
           {scene < 0 ? (
-            <button type="button" onClick={start} disabled={busy || !ready} className="h-11 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
-              {!ready ? "Bereitet vor …" : busy ? "Startet …" : opened < 2 ? "▶ Demo starten (Chats öffnen …)" : "▶ Demo starten"}
+            <button type="button" onClick={start} disabled={busy || !ready} className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-on-accent disabled:opacity-60">
+              {ready && !busy && <MIcon name="play" size={18} />}
+              {!ready ? "Bereitet vor …" : busy ? "Startet …" : opened < 2 ? "Demo starten (Chats öffnen …)" : "Demo starten"}
             </button>
           ) : (
             <>
