@@ -72,15 +72,15 @@ export function time(iso: string): string {
   }
   const y = new Date(today);
   y.setDate(today.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return "Gestern";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
   return d.toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit" });
 }
 
 export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> = {
-  default: { label: "Normal", hint: "Ausgabe: selbst gewählt · Antwort: Tippen" },
-  meeting: { label: "Meeting", hint: "Ausgabe: Einzeiler · Antwort: Ja/Nein-Tipp" },
-  driving: { label: "Auto", hint: "Ausgabe: Audio · Antwort: Sprache" },
-  busy: { label: "Sport", hint: "Ausgabe: Karte · Antwort: Geste" },
+  default: { label: "Normal", hint: "Output: your choice · Reply: typing" },
+  meeting: { label: "Meeting", hint: "Output: one-liner · Reply: yes/no tap" },
+  driving: { label: "Driving", hint: "Output: audio · Reply: voice" },
+  busy: { label: "Sport", hint: "Output: card · Reply: gesture" },
 };
 
 /**
@@ -89,19 +89,19 @@ export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> 
  * das die echte App dafür nutzen würde (als Demo-Signal gekennzeichnet).
  */
 export const MODE: Record<Situation, { activity: string; source: string; output: string; input: string }> = {
-  default: { activity: "Normal", source: "Laptop aktiv, kein Termin", output: "Text", input: "Tippen" },
-  meeting: { activity: "Meeting", source: "Kalender: Termin läuft", output: "Einzeiler", input: "Ja/Nein-Tipp" },
-  driving: { activity: "Auto", source: "Bewegungssensor: Fahrt erkannt", output: "Audio", input: "Sprache" },
-  busy: { activity: "Sport", source: "Uhr: Puls und Bewegung", output: "Karte", input: "Geste" },
+  default: { activity: "Normal", source: "Laptop active, no meeting", output: "Text", input: "Typing" },
+  meeting: { activity: "Meeting", source: "Calendar: meeting in progress", output: "One-liner", input: "Yes/no tap" },
+  driving: { activity: "Driving", source: "Motion sensor: driving detected", output: "Audio", input: "Voice" },
+  busy: { activity: "Sport", source: "Watch: heart rate and motion", output: "Card", input: "Gesture" },
 };
 
-const OUTPUT_BY_NEED: Record<string, string> = { text: "Text", audio: "Audio", visual: "Karte" };
+const OUTPUT_BY_NEED: Record<string, string> = { text: "Text", audio: "Audio", visual: "Card" };
 
 /** Modus · Ausgabe · Antwort für die Anzeige. In „Normal“ gilt das selbst gewählte Medium (needs[0] bzw. `send`). */
 export function modeInfo(situation: Situation, needs?: readonly string[], send?: "text" | "speech") {
   const m = MODE[situation];
   const output = situation === "default" ? (OUTPUT_BY_NEED[needs?.[0] ?? ""] ?? m.output) : m.output;
-  const input = situation === "default" && send === "speech" ? "Sprache" : m.input;
+  const input = situation === "default" && send === "speech" ? "Voice" : m.input;
   return { mode: m.activity, output, input, source: m.source };
 }
 

@@ -27,7 +27,7 @@ function WhoAmI({ api, onPick }: { api: ReturnType<typeof useMessenger>; onPick:
   return (
     <main className="flex min-h-dvh w-full flex-col items-center bg-bg px-5 pb-10 pt-[18vh]">
       <Wordmark />
-      <h1 className="mt-10 self-stretch text-center text-[17px] font-semibold md:mx-auto md:w-[400px]">Testprofil wählen</h1>
+      <h1 className="mt-10 self-stretch text-center text-[17px] font-semibold md:mx-auto md:w-[400px]">Choose a test profile</h1>
       <ul className="mt-4 w-full max-w-[400px] overflow-hidden rounded-[18px] border border-line bg-surface">
         {!api.loaded &&
           [0, 1, 2].map((i) => (
@@ -50,7 +50,7 @@ function WhoAmI({ api, onPick }: { api: ReturnType<typeof useMessenger>; onPick:
       </ul>
       {api.error && <p className="mt-3 text-[13px] text-urgent">{api.error}</p>}
       <a href="/" className="mt-6 text-[15px] font-medium text-accent">
-        Zur Startseite
+        Back to start
       </a>
     </main>
   );
@@ -138,7 +138,7 @@ export function Messenger() {
         ) : (
           <div className="m-auto flex flex-col items-center gap-3 text-center">
             <Wordmark />
-            <p className="text-[15px] text-muted">Wähle einen Chat.</p>
+            <p className="text-[15px] text-muted">Choose a chat.</p>
           </div>
         )}
       </div>

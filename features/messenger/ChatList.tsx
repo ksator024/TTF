@@ -32,10 +32,10 @@ function Preview({ conv, me, api }: { conv: Conversation; me: Profile; api: Mess
   const last = conv.last;
   const lastReply = api.replies.filter((r) => last && r.intentId === last.id).at(-1);
   if (lastReply && conv.lastAt === lastReply.createdAt) {
-    const who = lastReply.fromId === me.id ? "Du" : firstName(api.people.get(lastReply.fromId)?.name);
+    const who = lastReply.fromId === me.id ? "You" : firstName(api.people.get(lastReply.fromId)?.name);
     return <>{`${who}: ${replyText(lastReply, last, me.language)}`}</>;
   }
-  if (!last) return <span className="text-muted">Noch keine Nachrichten</span>;
+  if (!last) return <span className="text-muted">No messages yet</span>;
   if (last.senderId === me.id) return <>{`Du: ${last.original.text}`}</>;
   const r = api.renderingFor(last, me);
   const text = r?.status === "ready" ? r.rendering.text : last.summary || last.original.text;
@@ -50,8 +50,8 @@ function Preview({ conv, me, api }: { conv: Conversation; me: Profile; api: Mess
 
 const MEDIA: { need: Need; label: string }[] = [
   { need: "text", label: "Text" },
-  { need: "audio", label: "Sprache" },
-  { need: "visual", label: "Karte" },
+  { need: "audio", label: "Voice" },
+  { need: "visual", label: "Card" },
 ];
 
 
@@ -100,10 +100,10 @@ function MediaPicker({ me, api }: { me: Profile; api: MessengerApi }) {
   };
   return (
     <div className="mt-3 flex flex-col gap-1.5">
-      <Segmented label="Empfangen" options={MEDIA.map((m) => ({ id: m.need, label: m.label }))} value={current} onPick={(n) => void pick(n)} />
+      <Segmented label="Receive as" options={MEDIA.map((m) => ({ id: m.need, label: m.label }))} value={current} onPick={(n) => void pick(n)} />
       {error && (
         <p role="alert" className="text-[13px] text-urgent">
-          Nicht gespeichert. Nochmal tippen.
+          Not saved. Tap again.
         </p>
       )}
     </div>
@@ -136,15 +136,15 @@ export function SituationSheet({ me, onClose, onSaved }: { me: Profile; onClose:
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center md:items-center" role="presentation">
-      <button type="button" aria-label="Schließen" onClick={onClose} className="absolute inset-0 bg-[rgb(27_36_32/.32)] dark:bg-[rgb(0_0_0/.55)]" />
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-[rgb(27_36_32/.32)] dark:bg-[rgb(0_0_0/.55)]" />
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Wo bist du gerade?"
+        aria-label="Where are you right now?"
         className="relative w-full max-w-[440px] rounded-t-[28px] bg-bg px-4 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 shadow-card md:rounded-[24px] md:pb-5"
       >
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-line md:hidden" aria-hidden="true" />
-        <h2 className="px-1 pb-3 text-[17px] font-semibold">Wo bist du gerade?</h2>
+        <h2 className="px-1 pb-3 text-[17px] font-semibold">Where are you right now?</h2>
         <ul className="overflow-hidden rounded-[18px] border border-line bg-surface">
           {SITUATIONS.map((s) => (
             <li key={s} className="border-b border-line last:border-b-0">
@@ -160,18 +160,18 @@ export function SituationSheet({ me, onClose, onSaved }: { me: Profile; onClose:
                 <span className="flex flex-1 flex-col">
                   <span className="text-[15px] font-semibold">{SITUATION_TEXT[s].label}</span>
                   <span className="text-[13px] text-muted">
-                    Ausgabe: {modeInfo(s, me.needs).output} · Antwort: {modeInfo(s, me.needs).input}
+                    Output: {modeInfo(s, me.needs).output} · Reply: {modeInfo(s, me.needs).input}
                   </span>
                 </span>
                 {me.situation === s && <MIcon name="check" className="text-accent" />}
-                {busy === s && <span className="sr-only">Wird gespeichert</span>}
+                {busy === s && <span className="sr-only">Saving</span>}
               </button>
             </li>
           ))}
         </ul>
         {error && (
           <p role="alert" className="mt-2 px-1 text-[13px] text-urgent">
-            Nicht gespeichert. Nochmal versuchen.
+            Not saved. Try again.
           </p>
         )}
       </section>
@@ -190,25 +190,25 @@ export function NewChatSheet({ me, api, onClose, onOpen }: { me: Profile; api: M
   const toggle = (id: string) => setPicked((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center md:items-center" role="presentation">
-      <button type="button" aria-label="Schließen" onClick={onClose} className="absolute inset-0 bg-[rgb(27_36_32/.32)] dark:bg-[rgb(0_0_0/.55)]" />
+      <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-[rgb(27_36_32/.32)] dark:bg-[rgb(0_0_0/.55)]" />
       <section
         role="dialog"
         aria-modal="true"
-        aria-label="Neuer Chat"
+        aria-label="New chat"
         className="relative flex max-h-[85dvh] w-full max-w-[440px] flex-col rounded-t-[28px] bg-bg pb-[max(env(safe-area-inset-bottom),16px)] shadow-card md:rounded-[24px]"
       >
         <div className="flex items-center px-2 pt-3">
           <button type="button" onClick={onClose} className="h-11 px-3 text-[15px] font-medium text-muted">
-            Abbrechen
+            Cancel
           </button>
-          <h2 className="flex-1 text-center text-[17px] font-semibold">Neuer Chat</h2>
+          <h2 className="flex-1 text-center text-[17px] font-semibold">New chat</h2>
           <button
             type="button"
             disabled={!picked.length}
             onClick={() => onOpen([me.id, ...picked])}
             className="h-11 px-3 text-[15px] font-semibold text-accent disabled:opacity-40"
           >
-            Starten
+            Start
           </button>
         </div>
         <ul className="mt-2 overflow-y-auto px-2">
@@ -273,10 +273,10 @@ export function ChatList({
     <section aria-label="Chats" className="flex h-full min-h-0 flex-col bg-bg">
       <header className="flex flex-col px-5 pt-[max(env(safe-area-inset-top),14px)]">
         <div className="flex h-11 items-center justify-between">
-          <button type="button" onClick={onSwitch} aria-label={`Angemeldet als ${me.name}. Profil wechseln`} className="rounded-full">
+          <button type="button" onClick={onSwitch} aria-label={`Signed in as ${me.name}. Switch profile`} className="rounded-full">
             <Avatar name={me.name} size={36} tone="accent" />
           </button>
-          <button type="button" onClick={onNew} aria-label="Neuer Chat" className={cx(ROUND, "bg-accent text-on-accent")}>
+          <button type="button" onClick={onNew} aria-label="New chat" className={cx(ROUND, "bg-accent text-on-accent")}>
             <MIcon name="plus" />
           </button>
         </div>
@@ -284,7 +284,7 @@ export function ChatList({
         <button
           type="button"
           onClick={onSituation}
-          aria-label={`Gerade: ${sit.label}. ${sit.hint}. Ändern`}
+          aria-label={`Now: ${sit.label}. ${sit.hint}. Change`}
           className="group relative flex items-center gap-3.5 overflow-hidden rounded-[20px] bg-brand-green px-4 py-3.5 text-left text-white shadow-card transition-transform duration-[var(--dur-fast)] ease-[var(--ease)] active:scale-[.99]"
         >
           <span className="relative flex h-11 w-11 flex-none items-center justify-center rounded-full bg-white/12 text-brand-dot">
@@ -295,10 +295,10 @@ export function ChatList({
             </span>
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-brand-dot">Gerade</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[.08em] text-brand-dot">Now</span>
             <span className="text-[20px] font-semibold leading-6 tracking-[-.01em]">{sit.label}</span>
             <span className="mt-1 text-[13px] leading-[18px] text-white/80">
-              <span className="text-brand-dot">Erkannt:</span> {mode.source}
+              <span className="text-brand-dot">Detected:</span> {mode.source}
             </span>
             <ModeLine info={mode} className="text-[13px] leading-[18px]" />
           </span>
@@ -307,8 +307,8 @@ export function ChatList({
         {me.situation === "default" && <MediaPicker me={me} api={api} />}
         <div className="-mx-5 mb-1.5 mt-3.5 flex gap-2 px-5" role="group" aria-label="Filter">
           {([
-            ["all", "Alle", null],
-            ["open", "Offen", openCount],
+            ["all", "All", null],
+            ["open", "Open", openCount],
           ] as const).map(([id, label, n]) => (
             <button
               key={id}
@@ -327,10 +327,10 @@ export function ChatList({
         </div>
       </header>
 
-      <nav aria-label="Unterhaltungen" className="min-h-0 flex-1 overflow-y-auto">
+      <nav aria-label="Conversations" className="min-h-0 flex-1 overflow-y-auto">
         {api.loaded && shown.length === 0 && (
           <p className="px-5 py-10 text-center text-[15px] text-muted">
-            {filter === "open" ? "Nichts offen. Alles beantwortet." : "Noch keine Chats."}
+            {filter === "open" ? "Nothing open. All answered." : "No chats yet."}
           </p>
         )}
         {!api.loaded &&
@@ -363,7 +363,7 @@ export function ChatList({
                 </span>
                 {open.length > 0 && (
                   <span className="inline-flex h-[26px] flex-none items-center rounded-full bg-accent-soft px-2.5 text-[12px] font-semibold text-accent">
-                    {open.length === 1 ? "Antworten" : `${open.length} offen`}
+                    {open.length === 1 ? "Reply" : `${open.length} open`}
                   </span>
                 )}
               </span>

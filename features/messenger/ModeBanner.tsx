@@ -10,7 +10,7 @@ const SHOW_MS = 6000;
 
 /** „Modus: Meeting · Ausgabe: Einzeiler · Antwort: Ja/Nein-Tipp“ (#185). */
 export function ModeLine({ info, className }: { info: ReturnType<typeof modeInfo>; className?: string }) {
-  const parts: [string, string][] = [["Modus", info.mode], ["Ausgabe", info.output], ["Antwort", info.input]];
+  const parts: [string, string][] = [["Mode", info.mode], ["Output", info.output], ["Reply", info.input]];
   return (
     <span className={`flex flex-wrap gap-x-2 gap-y-0.5 font-medium text-white ${className ?? ""}`}>
       {parts.map(([k, v], i) => (
@@ -54,7 +54,7 @@ export function ModeBanner({ situation, needs }: { situation: Situation; needs?:
             <span className="absolute inline-flex h-full w-full rounded-full bg-brand-dot opacity-70 motion-safe:animate-ping" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand-dot" />
           </span>
-          Modus gewechselt
+          Mode changed
         </span>
         <span className="mt-2 flex items-center gap-3.5">
           <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-brand-dot text-brand-green">

@@ -33,7 +33,7 @@ function NowStrip({ me, others }: { me: Profile; others: Profile[] }) {
             <span className={cx("flex h-6 w-6 items-center justify-center rounded-full", mine ? "bg-white/15 text-brand-dot" : "bg-surface text-accent")}>
               <MIcon name={SIT_ICON[p.situation]} size={14} />
             </span>
-            <span className="font-semibold">{mine ? "Du" : firstName(p.name)}</span>
+            <span className="font-semibold">{mine ? "You" : firstName(p.name)}</span>
             <span className={mine ? "text-white/80" : "opacity-80"}>{SITUATION_TEXT[p.situation].label}</span>
           </span>
         );
@@ -50,10 +50,10 @@ type Item =
 function dayLabel(iso: string) {
   const d = new Date(iso);
   const now = new Date();
-  if (d.toDateString() === now.toDateString()) return "Heute";
+  if (d.toDateString() === now.toDateString()) return "Today";
   const y = new Date(now);
   y.setDate(now.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return "Gestern";
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
   return d.toLocaleDateString("de-AT", { weekday: "long", day: "numeric", month: "long" });
 }
 
@@ -63,7 +63,7 @@ function Composer({ me, conv, api }: { me: Profile; conv: Conversation; api: Mes
   const [seconds, setSeconds] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const others = conv.members.filter((m) => m !== me.id);
-  const placeholder = conv.isGroup ? `Nachricht an ${conv.name}` : `Nachricht an ${firstName(api.people.get(others[0] ?? "")?.name)}`;
+  const placeholder = conv.isGroup ? `Message to ${conv.name}` : `Message to ${firstName(api.people.get(others[0] ?? "")?.name)}`;
 
   useEffect(() => {
     if (rec !== "recording") return;
@@ -109,14 +109,14 @@ function Composer({ me, conv, api }: { me: Profile; conv: Conversation; api: Mes
         <span className="flex h-11 flex-1 items-center gap-3 rounded-full border border-line bg-surface px-4">
           <span className={cx("h-2.5 w-2.5 rounded-full bg-urgent", rec === "recording" && "motion-safe:animate-pulse")} aria-hidden="true" />
           <span className="text-[15px] tabular-nums">
-            {rec === "recording" ? `0:${String(seconds).padStart(2, "0")}` : "Wird verarbeitet …"}
+            {rec === "recording" ? `0:${String(seconds).padStart(2, "0")}` : "Processing …"}
           </span>
         </span>
         <button
           type="button"
           onClick={stopRec}
           disabled={rec !== "recording"}
-          aria-label="Aufnahme beenden und senden"
+          aria-label="Stop recording and send"
           className={cx(ROUND, "bg-accent text-on-accent disabled:opacity-60")}
         >
           <MIcon name="send" size={20} />
@@ -144,18 +144,18 @@ function Composer({ me, conv, api }: { me: Profile; conv: Conversation; api: Mes
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Nachricht"
+            placeholder="Message"
             maxLength={4000}
             enterKeyHint="send"
             className="min-w-0 flex-1 border-0 bg-transparent text-[16px] outline-none placeholder:text-muted"
           />
         </label>
         {text.trim() ? (
-          <button type="submit" aria-label="Senden" className={cx(ROUND, "bg-accent text-on-accent")}>
+          <button type="submit" aria-label="Send" className={cx(ROUND, "bg-accent text-on-accent")}>
             <MIcon name="send" size={20} />
           </button>
         ) : (
-          <button type="button" onClick={startRec} aria-label="Sprachnachricht aufnehmen" className={cx(ROUND, "bg-accent text-on-accent")}>
+          <button type="button" onClick={startRec} aria-label="Record voice message" className={cx(ROUND, "bg-accent text-on-accent")}>
             <MIcon name="mic" size={20} />
           </button>
         )}
@@ -193,7 +193,7 @@ export function ChatView({ me, conv, api, onBack }: { me: Profile; conv: Convers
   return (
     <section aria-label={`Chat ${conv.name}`} className="flex h-full min-h-0 flex-1 flex-col bg-bg">
       <header className="flex items-center gap-1.5 border-b border-line bg-bg px-2 pb-2 pt-[max(env(safe-area-inset-top),10px)]">
-        <button type="button" onClick={onBack} aria-label="Zurück zu Chats" className={cx(ROUND, "hover:bg-surface-2 md:hidden")}>
+        <button type="button" onClick={onBack} aria-label="Back to chats" className={cx(ROUND, "hover:bg-surface-2 md:hidden")}>
           <MIcon name="back" />
         </button>
         <span className="ml-1 md:ml-3">
@@ -214,7 +214,7 @@ export function ChatView({ me, conv, api, onBack }: { me: Profile; conv: Convers
           <div className="m-auto flex max-w-[260px] flex-col items-center gap-2 text-center">
             <Avatar name={conv.name} group={conv.isGroup} size={64} tone="accent" />
             <p className="text-[15px] font-semibold">{conv.name}</p>
-            <p className="text-[13px] text-muted">Schreib oder sprich einfach los.</p>
+            <p className="text-[13px] text-muted">Just type or talk.</p>
           </div>
         )}
         {items.map((it, idx) => {
