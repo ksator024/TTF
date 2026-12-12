@@ -425,6 +425,12 @@ export function IncomingIntent({ intent, me, sender, api, showName }: {
         {failed}
         {showOriginal && <OriginalPanel intent={intent} />}
       </div>
+      {/* Sport 🚴 (busy): Antwort per Geste (#168), außerhalb der Bubble, weil ein Tipp darauf das Original aufklappt. */}
+      {me.situation === "busy" && !mine && rendering.actions.some((a) => a.answer === "yes") && (
+        <div className="mt-2">
+          <GestureReply language={me.language} onAnswer={gesture} showButtons={false} />
+        </div>
+      )}
     </div>
   );
 }
