@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>input-speech · Test</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 1.5rem auto; padding: 0 1rem; }
+    textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
+    label { display: block; margin-top: .9rem; font-weight: 600; }
+    #mic { width: 5rem; height: 5rem; border-radius: 50%; border: 0; font-size: 2rem; background: #1F5C4A; color: #fff; display: block; margin: 1rem auto; }
+    #mic.rec { background: #A8402A; }
+    #mic:disabled { opacity: .5; }
+    #state { text-align: center; color: #555; min-height: 1.5rem; }
+    #log { margin-top: 1rem; padding: .6rem; background: #111; color: #cfc; font: 13px/1.4 ui-monospace, monospace; min-height: 4rem; white-space: pre-wrap; border-radius: .4rem; }
+    .hint { color: #555; font-size: .9rem; }
+    audio { width: 100%; margin-top: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>input-speech · Test</h1>
+  <p class="hint" id="env">wird geprüft …</p>
+
+  <label for="lang">Sprache des Sprechers</label>
+  <select id="lang">
+    <option value="">automatisch erkennen</option>
+    <option value="de" selected>Deutsch</option>
+    <option value="en">Englisch</option>
+  </select>
+
+  <button id="mic" aria-label="Spracheingabe">🎤</button>
+  <p id="state">Antippen, sprechen, nochmal antippen.</p>
+
+  <label for="text">Erkannter Text (Fallback: einfach tippen)</label>
+  <textarea id="text" rows="4" placeholder="Sprechen oder tippen …"></textarea>
+
+  <label>Original-Aufnahme</label>
+  <audio id="orig" controls></audio>
+
+  <div id="log"></div>
+
+  <script type="module">
+    import { SpeechRecorder, isRecordingSupported, transcribe } from "/recorder.js";
+    const $ = (id) => document.getElementById(id);
+    const log = (m) => { $("log").textContent = `${new Date().toLocaleTimeString()}  ${m}\n` + $("log").textContent; };
+    const rec = new SpeechRecorder();
+    let timer = null;
+
+    fetch("/api/input-speech/status").then((r) => r.json()).then((s) => {
+      $("env").textContent = [
+        s.elevenlabs ? "ElevenLabs-Key: gesetzt ✅" : "ElevenLabs-Key: fehlt ❌",
+        isRecordingSupported() ? "Mikro: verfügbar ✅" : `Mikro: nicht verfügbar ❌${window.isSecureContext ? "" : " (kein HTTPS)"}`,
+      ].join(" · ");
+      if (!isRecordingSupported()) $("mic").disabled = true;
+    });
+
+    $("mic").addEventListener("click", async () => {
+      if (rec.recording) { rec.stop().catch(() => {}); return; }
+      try {
+        await rec.start();
+        $("mic").classList.add("rec"); $("mic").textContent = "■";
+        const t0 = Date.now();
+        timer = setInterval(() => { $("state").textContent = `Aufnahme läuft · ${Math.floor((Date.now() - t0) / 1000)}s – nochmal tippen`; }, 250);
+        const r = await rec.done();
+        clearInterval(timer);
+        $("mic").classList.remove("rec"); $("mic").textContent = "…"; $("mic").disabled = true;
+        $("state").textContent = "Wird erkannt …";
+        $("orig").src = URL.createObjectURL(r.audio);
+        log(`Aufnahme: ${r.mimeType}, ${(r.audio.size / 1024).toFixed(0)} KB, ${(r.durationMs / 1000).toFixed(1)} s`);
+        const t1 = performance.now();
+        const res = await transcribe(r.audio, { endpoint: "/api/input-speech", language: $("lang").value || undefined });
+        $("text").value = $("text").value.trim() ? `${$("text").value.trim()} ${res.text}` : res.text;
+        log(`→ erkannt (${res.language ?? "?"}) in ${((performance.now() - t1) / 1000).toFixed(1)} s: ${res.text}`);
+        $("state").textContent = "Fertig. Nochmal antippen für mehr.";
+      } catch (e) {
+        clearInterval(timer);
+        log(`Fehler: ${e.name === "NotAllowedError" ? "Mikrofon nicht erlaubt" : e.message}`);
+        $("state").textContent = "Hat nicht geklappt – Textfeld geht immer.";
+      } finally {
+        $("mic").classList.remove("rec"); $("mic").textContent = "🎤"; $("mic").disabled = !isRecordingSupported();
+      }
+    });
+  </script>
+</body>
+</html>
