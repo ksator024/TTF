@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
-import { summarize } from "./summary";
+import { shouldShowSummary, summarize } from "./summary";
 import { answers, sent, useLive } from "./useLive";
 import styles from "./inbox.module.css";
 
@@ -64,9 +64,11 @@ function Thread({ profile, intent, profiles }: Viewer & { intent: Intent; profil
   const compact = profile.situation === "busy" || profile.situation === "meeting";
   const visual = !compact && profile.needs[0] === "visual";
   const audio = !compact && !visual && (profile.situation === "driving" || profile.needs[0] === "audio");
-  const detailed = !compact && profile.verbosity === "long";
   const open = pending ? (en ? `${pending} pending` : `${pending} offen`) : "";
   const completed = rows.length - pending;
+  const infoNotes = intent.kind === "info"
+    ? rows.filter(r => r.reply?.answer === "info" && r.reply.summary).map(r => `${r.name}: ${r.reply!.summary}`).join(" ")
+    : "";
   return (
     <article className={visual ? styles.visual : undefined}>
       {intent.isFallback && <small>{en ? "Fallback · original" : "Fallback · Original"}</small>}
@@ -81,7 +83,7 @@ function Thread({ profile, intent, profiles }: Viewer & { intent: Intent; profil
         )}
         {compact && open && <span> · {open}</span>}
       </div>
-      {audio && <ReadAloud text={[intent.summary, headline, open].filter(Boolean).join(" ")} en={en} />}
+      {audio && <ReadAloud text={[intent.summary, headline, open, infoNotes].filter(Boolean).join(" ")} en={en} />}
       {rows.length > 0 && (
         <details className={styles.people} key={compact ? "compact" : "regular"} open={!compact}>
           <summary>{intent.kind === "info" ? (en ? "Comments" : "Rückmeldungen") :
@@ -97,7 +99,7 @@ function Thread({ profile, intent, profiles }: Viewer & { intent: Intent; profil
                   </div>
                   {reply && (
                     <>
-                      {reply.summary && detailed && <p lang={intent.language}>{reply.summary}</p>}
+                      {shouldShowSummary(reply, profile, compact) && <p lang={intent.language}>{reply.summary}</p>}
                       <details className={styles.original}>
                         <summary>{en ? "Original reply" : "Originalantwort"}</summary>
                         <p lang={reply.original.language} dir="auto">{reply.original.text}</p>

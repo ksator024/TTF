@@ -1,5 +1,15 @@
 import type { Intent, Profile, ReplyIntent } from "@/core/contract";
 
+export function shouldShowSummary(reply: ReplyIntent, sender: Profile, compact: boolean): boolean {
+  if (!reply.summary?.trim()) return false;
+  if (reply.answer === "info") return true;
+  if (compact) return false;
+  if (sender.verbosity === "long" || reply.answer === "counter") return true;
+  const srcLang = reply.original.language?.split("-")[0].toLowerCase();
+  const dstLang = sender.language.split("-")[0].toLowerCase();
+  return !!srcLang && srcLang !== dstLang;
+}
+
 export function summarize(intent: Intent, replies: ReplyIntent[], profiles: Profile[], sender: Profile) {
   const people = new Map(profiles.map(p => [p.id, p.name]));
   const latest = new Map<string, ReplyIntent>();
