@@ -19,13 +19,13 @@ function selectMode({ profile, situation = profile.situation }: RequestData): Mo
 }
 
 const instructions = {
-  visual: "Kurze visuelle Karte mit Kernfrage und durch · getrennten Fakten. Jede Zeitangabe nur einmal.",
+  visual: "Kurze visuelle Karte mit Kernfrage und durch · getrennten Fakten. Bei vielen Punkten knapp bündeln, jede Zeitangabe nur einmal.",
   speech: "Natürlich vorlesbar, kurze vollständige Sätze, keine Symbole und keine Abkürzungen.",
   text: "Persönliche Chatnachricht mit allen Details, ohne erfundene Anrede.",
   button: "Extrem knapp, eine Zeile in Stichworten. Etwa: Thema · Tag Uhrzeit · Ort – passt? Keine Buttons im Text.",
 };
 
-const system = `Formuliere die strukturierte Nachricht in der Zielsprache language. Gib nur JSON zurück:
+const system = `Übersetze und formuliere die strukturierte Nachricht strikt in der Zielsprache language (wenn language != sourceLanguage, darf text nicht in sourceLanguage bleiben). Gib nur JSON zurück:
 {"text":"...","labels":{"c0":"...","c1":"..."},"replyBy":"..."}.
 labels: Übersetze die Werte der Antwortoptionen, behalte alle Schlüssel exakt bei. Zeiten in Optionen unverändert lassen.
 Für info ist labels {}. Für choice stehen die Optionen ausschließlich in labels, nicht im Text.

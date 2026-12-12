@@ -12,11 +12,27 @@ export function distinct(labels: string[]) {
   return new Set(labels.map(s => s.trim().normalize("NFKC").toLowerCase())).size === labels.length;
 }
 
+const COUNT_WORDS: Record<string, string> = {
+  zwei: "2", two: "2",
+  drei: "3", three: "3",
+  vier: "4", four: "4",
+  fünf: "5", five: "5",
+  sechs: "6", six: "6",
+  sieben: "7", seven: "7",
+  acht: "8", eight: "8",
+  neun: "9", nine: "9",
+  zehn: "10", ten: "10",
+};
+
 export function sameNumbers(source: string, result: string) {
   // Preserve time, decimals and sign as units, allowing locale decimal separators,
-  // leading zero on clocks ("9:00" <-> "09:00"), "15 Uhr" <-> "15:00", and ranges ("10-11").
+  // leading zero on clocks ("9:00" <-> "09:00"), "15 Uhr" <-> "15:00", ranges ("10-11"),
+  // and small count words ("zwei Nächte" <-> "2 nights").
   const normalizeText = (s: string) =>
-    s.replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*Uhr\b/gi, (_, h: string) => `${h.padStart(2, "0")}:00`);
+    s
+      .replace(/(?<![:.,\d])([01]?\d|2[0-3])\s*Uhr\b/gi, (_, h: string) => `${h.padStart(2, "0")}:00`)
+      .replace(/\b(zwei|two|drei|three|vier|four|fünf|five|sechs|six|sieben|seven|acht|eight|neun|nine|zehn|ten)\b/gi,
+        (w) => COUNT_WORDS[w.toLowerCase()] ?? w);
   const normalizeToken = (n: string) =>
     n.replace(/,/g, ".").replace("−", "-").replace(/^(\d):(\d\d)$/, "0$1:$2");
   const numbers = (s: string) => new Set(
@@ -53,11 +69,17 @@ const uncertain = /\b(vielleicht|eventuell|vermutlich|voraussichtlich|möglicher
 
 function appointments(text: string) {
   const slots = new Set<string>();
-  for (const match of text.matchAll(/\b([a-z]+)\.?[,]?\s+(?:(?:um|at)\s+)?(\d\d?:\d\d)\b/gi)) {
-    const day = days.findIndex(d => d.test(match[1]));
-    const index = day < 0 ? shortDays.indexOf(match[1].toLowerCase()) : day;
-    const clock = match[2].length === 4 ? "0" + match[2] : match[2];
-    if (index >= 0) slots.add(index + "/" + clock);
+  const token = /\b(montag|monday|mon|dienstag|tuesday|tue|mittwoch|wednesday|wed|donnerstag|thursday|thu|freitag|friday|fri|samstag|saturday|sat|sonntag|sunday|sun)\b|\b(mo|di|mi|do|fr|sa|so)\.?(?=\s+(?:(?:um|ab|bis|gegen|spätestens|frühestens|bereits|schon)\s+)?\d\d?:\d\d)|\b(\d\d?:\d\d)\b/gi;
+  let currentDay = -1;
+  for (const match of text.matchAll(token)) {
+    if (match[1]) {
+      currentDay = days.findIndex(d => d.test(match[1]));
+    } else if (match[2]) {
+      currentDay = shortDays.indexOf(match[2].toLowerCase());
+    } else if (match[3] && currentDay >= 0) {
+      const clock = match[3].length === 4 ? "0" + match[3] : match[3];
+      slots.add(currentDay + "/" + clock);
+    }
   }
   return slots;
 }
@@ -67,6 +89,10 @@ function rooms(text: string) {
 }
 
 export function consistent(intent: Intent, text: string, target: string) {
+  if (intent.language.split("-")[0].toLowerCase() !== target.split("-")[0].toLowerCase() &&
+      text.trim().toLowerCase() === intent.summary.trim().toLowerCase()) {
+    return false;
+  }
   const facts = [intent.summary, ...intent.context.map(c => c.value)].join(" ");
   if (!sameNumbers(intent.topic + " " + facts, text)) return false;
   const supported = /^(de|en)(-|$)/i;
@@ -81,7 +107,11 @@ export function consistent(intent: Intent, text: string, target: string) {
     if ([...appointments(facts)].some(slot => !slots.has(slot))) return false;
   }
   if (cancelled.test(facts) && !cancelled.test(text) && !negated.test(text)) return false;
-  if ((negated.test(facts) || cancelled.test(facts)) !== (negated.test(text) || cancelled.test(text))) return false;
+  if (!cancelled.test(facts) && cancelled.test(text) && !negated.test(facts)) return false;
+  const factsNeg = negated.test(facts) || cancelled.test(facts);
+  const textNeg = negated.test(text) || cancelled.test(text);
+  if (factsNeg && !textNeg) return false;
+  if (intent.context.length <= 3 && !factsNeg && textNeg) return false;
   // Do not infer uncertainty from English requests such as "Could you ...?".
   if (intent.kind === "info" && uncertain.test(intent.summary) && !uncertain.test(text)) return false;
   return true;
