@@ -1,0 +1,60 @@
+.card {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 26px);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-1);
+  overflow-wrap: anywhere;
+}
+.card header, .meta, .picks, .card footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.card header, .meta { justify-content: space-between; }
+.card h2 { font-size: 21px; font-weight: 650; letter-spacing: -.025em; }
+.card header span, .meta span, .card fieldset p { color: var(--muted); font-size: 13px; }
+.card legend, .message { display: block; font-size: 14px; font-weight: 600; }
+.card fieldset { min-width: 0; }
+.picks { margin-top: 8px; }
+.picks label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  padding: 9px 14px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.picks label[data-selected=true] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.picks input { width: 16px; height: 16px; accent-color: var(--accent); }
+.message textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 400;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.message + .meta { margin-top: -12px; }
+.card footer { justify-content: flex-end; gap: 16px; }
+.card button { font-size: 15px; color: var(--accent); font-weight: 600; cursor: pointer; }
+.card button:disabled, .picks label:has(:disabled) { cursor: default; }
+.card button:disabled { opacity: .58; }
+.card button:enabled:hover { text-decoration: underline; }
+.card .primary { color: var(--on-accent); background: var(--accent); padding: 11px 20px; border-radius: 12px; }
+.card .primary:disabled { opacity: 1; background: var(--surface-2); color: var(--muted); }
+.preview { padding: 16px; border-radius: 14px; background: var(--accent-soft); font-size: 14px; }
+.preview strong, .preview summary { color: var(--accent); }
+.preview p { font-size: 17px; margin: 8px 0; white-space: pre-wrap; }
+.preview summary { margin-top: 10px; cursor: pointer; }
+.card [role=alert] { color: var(--urgent); }
+.card [role=status] { color: var(--accent); }
+.panel { display: grid; min-width: 0; gap: 20px; }
+.received + .received { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.received time { font-size: 13px; color: var(--muted); }
+.received p { margin-top: 6px; white-space: pre-wrap; }
