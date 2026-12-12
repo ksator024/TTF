@@ -13,6 +13,7 @@ import {
   onLocalReset,
   onProfile,
   onReply,
+  updateProfile,
   upsertProfiles,
 } from "@/core/data";
 import { SEED_PROFILES } from "./seed";
@@ -51,8 +52,18 @@ function readCached(key: string): Shown | null {
   }
 }
 
-/** Seed-Profile nur anlegen, wenn sie fehlen – vorhandene (z. B. Situation) bleiben unverändert. */
+/** Seed-Profile nur anlegen, wenn sie fehlen – vorhandene (z. B. Situation) bleiben unverändert, nur die Stimme wird nachgezogen. */
 async function ensureSeed(existing: Profile[]): Promise<Profile[]> {
+  for (const seed of SEED_PROFILES) {
+    const cur = existing.find((p) => p.id === seed.id);
+    if (cur && seed.voiceId && cur.voiceId !== seed.voiceId) {
+      try {
+        Object.assign(cur, await updateProfile(seed.id, { voiceId: seed.voiceId }));
+      } catch (e) {
+        console.warn("[messenger] Stimme nicht aktualisiert", e);
+      }
+    }
+  }
   const have = new Set(existing.map((p) => p.id));
   const missing = SEED_PROFILES.filter((p) => !have.has(p.id));
   if (!missing.length) return existing;
