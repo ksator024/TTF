@@ -23,16 +23,18 @@ const SEND: { id: SendMedium; label: string }[] = [
 const slug = (s: string) =>
   s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "jury";
 
-function deviceLanguage(): string {
-  const l = (typeof navigator !== "undefined" ? navigator.language : "de").split("-")[0].toLowerCase();
-  return l || "de";
-}
+type Lang = "de" | "en";
+const LANG: { id: Lang; label: string }[] = [
+  { id: "de", label: "Deutsch" },
+  { id: "en", label: "English" },
+];
 
 export function JuryStart() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [receive, setReceive] = useState<Need>("text");
   const [send, setSend] = useState<SendMedium>("text");
+  const [lang, setLang] = useState<Lang>("de");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [known, setKnown] = useState<Profile | null>(null);
@@ -56,7 +58,7 @@ export function JuryStart() {
     const id = `j-${slug(n)}-${crypto.randomUUID().slice(0, 4)}`;
     const needs: Need[] = [receive, ...RECEIVE.map((r) => r.id).filter((x) => x !== receive)];
     try {
-      await upsertProfiles([{ id, name: n, language: deviceLanguage(), needs, verbosity: "short", situation: "default" }]);
+      await upsertProfiles([{ id, name: n, language: lang, needs, verbosity: "short", situation: "default" }]);
       writeSendMedium(id, send);
       open(id);
     } catch (e) {
@@ -94,6 +96,7 @@ export function JuryStart() {
           className="rounded-xl border border-line bg-bg px-4 py-3 text-[16px]"
         />
       </label>
+      <Segmented label="Sprache" options={LANG} value={lang} onPick={setLang} />
       <Segmented label="Empfangen" options={RECEIVE} value={receive} onPick={setReceive} />
       <Segmented label="Senden" options={SEND} value={send} onPick={setSend} />
       <button
