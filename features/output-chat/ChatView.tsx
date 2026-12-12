@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { InputResult, Intent, Profile, RenderAction, Rendering, ReplyIntent } from "@/core/contract";
 import { createReply, getIntent, getProfile } from "@/core/data";
 import { SpeechInputField } from "@/features/input-speech/SpeechInputField";
+import { OriginalView } from "@/features/original-view/OriginalView";
 import styles from "./chat.module.css";
 
 type Props = {
@@ -130,6 +131,7 @@ export function ChatView({ rendering, profile, intent: given }: Props) {
             )}
             {t.tone}: {rendering.tone.label}
           </p>
+          {intent && <OriginalView intent={intent} profile={profile} />}
         </div>
       </div>
 
