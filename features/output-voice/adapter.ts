@@ -1,6 +1,7 @@
-// output-voice · OutputAdapter nach Core-Vertrag (@/core/contract).
-import type { OutputAdapter, OutputContext, Profile, Rendering } from "@/core/contract";
-import type { VoiceRequest } from "./client/player";
+// output-voice · OutputAdapter nach Core-Vertrag (@/core/contract). Läuft auf dem Server.
+import type { OutputAdapter, OutputContext, Rendering } from "@/core/contract";
+import { POST as renderMessage } from "@/features/render-message/route";
+import { asSpeech, fallbackRendering } from "./speech";
 
 export const outputVoice: OutputAdapter = {
   id: "output-voice",
@@ -15,30 +16,23 @@ export const outputVoice: OutputAdapter = {
     return 0;
   },
 
-  // Platzhalter, bis render-message (#31) steht: kurzer Satz aus summary + Kontext.
-  async render({ intent, profile }: OutputContext): Promise<Rendering> {
-    const details = intent.context.map((c) => c.value).join(", ");
-    return {
-      intentId: intent.id,
-      profileId: profile.id,
-      text: details ? `${intent.summary} (${details})` : intent.summary,
-      language: intent.language,
-      length: "short",
-      medium: "speech",
-      adapterId: "output-voice",
-      actions: [],
-      tone: intent.emotion,
-    };
+  // Text kommt von render-message (#31/#32): kurz und vorlesbar in Profilsprache.
+  async render({ intent, profile, situation }: OutputContext): Promise<Rendering> {
+    try {
+      const res = await renderMessage(
+        new Request("http://internal/api/f/render-message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ intent, profile, situation }),
+        }),
+      );
+      if (!res.ok) throw new Error(`render-message ${res.status}`);
+      return asSpeech((await res.json()) as Rendering);
+    } catch (err) {
+      console.warn("[output-voice] render-message nicht verfügbar, lese Original vor", err);
+      return fallbackRendering(intent, profile.id);
+    }
   },
 };
 
-/** Rendering + Absender-Profil → Anfrage an /api/output-voice. Voice-ID kommt vom ABSENDER. */
-export function toVoiceRequest(rendering: Rendering, sender?: Pick<Profile, "voiceId">): VoiceRequest {
-  return {
-    text: rendering.text,
-    language: rendering.language,
-    // Sehr schwache Emotion → neutral vorlesen statt überzeichnen.
-    emotion: rendering.tone.intensity < 0.2 ? "neutral" : rendering.tone.label,
-    voiceId: sender?.voiceId,
-  };
-}
+export { asSpeech, fallbackRendering, toVoiceRequest } from "./speech";
