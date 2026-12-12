@@ -25,10 +25,16 @@ export function summarize(intent: Intent, replies: ReplyIntent[], profiles: Prof
   const parts: string[] = [];
   if (intent.kind === "choice") {
     let votes = 0;
+    const validIds = new Set((intent.options ?? []).map(o => o.id));
     for (const option of intent.options ?? []) {
       const count = rows.filter(r => r.reply?.answer === "choice" && r.reply.optionId === option.id).length;
       if (count) parts.push(`${option.label} (${count})`);
       votes += count;
+    }
+    const otherVotes = rows.filter(r => r.reply?.answer === "choice" && (!r.reply.optionId || !validIds.has(r.reply.optionId))).length;
+    if (otherVotes) {
+      votes += otherVotes;
+      parts.push(english ? `Other (${otherVotes})` : `Sonstige (${otherVotes})`);
     }
     parts.unshift(`${votes}/${rows.length} ${english ? "voted" : "abgestimmt"}`);
   } else {

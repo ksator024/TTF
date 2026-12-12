@@ -69,3 +69,19 @@ test("information has no outstanding votes", () => {
   assert.equal(result.pending, 0);
   assert.equal(result.headline, "Keine Rückmeldungen");
 });
+
+test("unknown choice optionId stays consistent between votes and pending", () => {
+  const staleReply = {
+    id: "r-stale",
+    intentId: mockIntentChoice.id,
+    fromId: mockIntentChoice.recipientIds[0],
+    answer: "choice",
+    optionId: "deleted-option",
+    original: { text: "Andere Option", medium: "button" },
+    createdAt: "2026-12-12T12:00:00Z",
+  };
+  const result = summarize(mockIntentChoice, [staleReply], mockProfiles, mockSender);
+  assert.equal(result.pending, 1);
+  assert.match(result.headline, /1\/2 abgestimmt/);
+  assert.match(result.headline, /Sonstige \(1\)/);
+});

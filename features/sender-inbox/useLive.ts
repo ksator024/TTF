@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { listIntentsFrom, listProfiles, listReplies, onIntent, onLocalReset, onProfile, onReply } from "@/core/data";
+import { isLocalMode, listIntentsFrom, listProfiles, listReplies, onIntent, onLocalReset, onProfile, onReply } from "@/core/data";
+import { mockProfiles } from "@/core/mocks/profiles";
 
 type Source<T> = {
   read: (id: string) => Promise<T>;
@@ -10,7 +11,8 @@ type Source<T> = {
 
 export const sent = {
   read: async (id: string) => {
-    const [intents, profiles] = await Promise.all([listIntentsFrom(id), listProfiles()]);
+    const [intents, loaded] = await Promise.all([listIntentsFrom(id), listProfiles()]);
+    const profiles = !loaded.length && isLocalMode() ? mockProfiles : loaded;
     return { intents, profiles };
   },
   watch(id: string, refresh: () => void) {
