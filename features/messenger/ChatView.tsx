@@ -2,6 +2,7 @@
 // messenger · Chat (1:1 und Gruppe): Kopf, Verlauf, Eingabe mit Text oder Sprachnachricht.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Intent, Original, Profile, ReplyIntent, Situation } from "@/core/contract";
+import { updateProfile } from "@/core/data";
 import { cx } from "@/design/ui";
 import { inputSpeech, speechErrorMessage } from "@/features/input-speech/input";
 import { Avatar, IncomingIntent, OutgoingIntent, PendingBubble, ReplyBubble } from "./Bubbles";
@@ -38,6 +39,49 @@ function NowStrip({ me, others }: { me: Profile; others: Profile[] }) {
           </span>
         );
       })}
+    </div>
+  );
+}
+
+const LANGS = [
+  { id: "de", label: "DE", name: "Deutsch" },
+  { id: "en", label: "EN", name: "English" },
+] as const;
+
+/** Empfangssprache direkt im Chat umschalten (praktisch für Demos). Ändert profile.language, Nachrichten werden neu dargestellt. */
+function LangToggle({ me, api }: { me: Profile; api: MessengerApi }) {
+  const [error, setError] = useState(false);
+  const current = me.language.toLowerCase().startsWith("en") ? "en" : "de";
+  const save = (p: Profile) => api.setProfiles((xs) => xs.map((x) => (x.id === p.id ? p : x)));
+  const pick = async (language: string) => {
+    if (language === current) return;
+    setError(false);
+    save({ ...me, language }); // optimistisch
+    try {
+      save(await updateProfile(me.id, { language }));
+    } catch {
+      save(me);
+      setError(true);
+    }
+  };
+  return (
+    <div role="radiogroup" aria-label="Language" title={error ? "Not saved. Tap again." : "Receive messages in"} className={cx("mr-1 flex flex-none rounded-full border bg-surface p-0.5", error ? "border-urgent" : "border-line")}>
+      {LANGS.map((l) => (
+        <button
+          key={l.id}
+          type="button"
+          role="radio"
+          aria-checked={current === l.id}
+          title={l.name}
+          onClick={() => void pick(l.id)}
+          className={cx(
+            "flex h-9 min-w-10 items-center justify-center rounded-full px-2.5 text-[13px] font-semibold transition-colors duration-[var(--dur-fast)] ease-[var(--ease)]",
+            current === l.id ? "bg-accent text-on-accent" : "text-ink hover:bg-surface-2",
+          )}
+        >
+          {l.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -206,6 +250,7 @@ export function ChatView({ me, conv, api, onBack }: { me: Profile; conv: Convers
           </span>
           <span className="truncate text-[13px] text-muted">{subtitle}</span>
         </span>
+        <LangToggle me={me} api={api} />
       </header>
       <NowStrip me={me} others={others} />
 
