@@ -68,7 +68,7 @@ export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> 
   default: { label: "Normal", hint: "Ausgabe: selbst gewählt · Antwort: Tippen" },
   meeting: { label: "Meeting", hint: "Ausgabe: Einzeiler · Antwort: Ja/Nein-Tipp" },
   driving: { label: "Auto", hint: "Ausgabe: Audio · Antwort: Sprache" },
-  busy: { label: "Sport 🚴", hint: "Ausgabe: Karte · Antwort: Geste" },
+  busy: { label: "Sport", hint: "Ausgabe: Karte · Antwort: Geste" },
 };
 
 /**
@@ -80,7 +80,7 @@ export const MODE: Record<Situation, { activity: string; source: string; output:
   default: { activity: "Normal", source: "Laptop aktiv, kein Termin", output: "Text", input: "Tippen" },
   meeting: { activity: "Meeting", source: "Kalender: Termin läuft", output: "Einzeiler", input: "Ja/Nein-Tipp" },
   driving: { activity: "Auto", source: "Bewegungssensor: Fahrt erkannt", output: "Audio", input: "Sprache" },
-  busy: { activity: "Sport 🚴", source: "Uhr: Puls und Bewegung", output: "Karte", input: "Geste" },
+  busy: { activity: "Sport", source: "Uhr: Puls und Bewegung", output: "Karte", input: "Geste" },
 };
 
 const OUTPUT_BY_NEED: Record<string, string> = { text: "Text", audio: "Audio", visual: "Karte" };
