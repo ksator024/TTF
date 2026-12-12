@@ -6,6 +6,7 @@ import { cx } from "@/design/ui";
 import { Avatar } from "./Bubbles";
 import { ChatList, NewChatSheet, SituationSheet } from "./ChatList";
 import { ChatView } from "./ChatView";
+import { ModeBanner } from "./ModeBanner";
 import { convKey, convName, conversations, SITUATION_TEXT, type Conversation } from "./model";
 import { SEED_IDS } from "./seed";
 import { useMessenger } from "./useMessenger";
@@ -108,6 +109,7 @@ export function Messenger() {
 
   return (
     <main className="flex h-dvh w-full overflow-hidden bg-bg text-ink">
+      <ModeBanner key={me.id} situation={me.situation} />
       <div className={cx("h-full w-full flex-none md:block md:w-[380px] md:border-r md:border-line", active ? "hidden" : "block")}>
         <ChatList
           me={me}

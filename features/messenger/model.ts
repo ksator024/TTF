@@ -71,6 +71,18 @@ export const SITUATION_TEXT: Record<Situation, { label: string; hint: string }> 
   busy: { label: "Wenig Zeit", hint: "Nur das Wichtigste, kurz" },
 };
 
+/**
+ * Moduswechsel sichtbar machen: was erkannt wurde, woran, und was daraus folgt.
+ * In der Demo wird die Situation von Hand gesetzt; `source` ist das Signal,
+ * das die echte App dafür nutzen würde (als Demo-Signal gekennzeichnet).
+ */
+export const MODE: Record<Situation, { activity: string; source: string; effect: string }> = {
+  default: { activity: "Am Schreibtisch", source: "Laptop aktiv, kein Termin", effect: "Nachrichten kommen ganz normal" },
+  meeting: { activity: "Im Meeting", source: "Kalender: Termin läuft", effect: "Neues kommt als eine Zeile mit Ja/Nein" },
+  driving: { activity: "Unterwegs", source: "Bewegungssensor: Fahrt erkannt", effect: "Neues kommt als Sprachnachricht" },
+  busy: { activity: "Wenig Zeit", source: "Kalender: Termine dicht", effect: "Nur das Wichtigste, kurz" },
+};
+
 const baseLang = (l?: string) => (l ?? "").split("-")[0].toLowerCase();
 
 const YES_NO: Record<string, [string, string]> = {
