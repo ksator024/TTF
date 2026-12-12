@@ -32,6 +32,21 @@ export function InboxPanel({ profile }: RolePanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [intent, setIntent] = useState<Intent | null>(null);
   const [results, setResults] = useState<Result[]>([]);
+  // Eigener Tab: /r/<profil>?flags=inbox#eingang zeigt nur den Eingang (Vollbild über der Profilseite).
+  const [full, setFull] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setFull(window.location.hash === "#eingang");
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  function openTab() {
+    const url = new URL(window.location.href);
+    url.hash = "eingang";
+    window.open(url.toString(), "_blank");
+  }
 
   useEffect(() => {
     let alive = true;
@@ -89,8 +104,26 @@ export function InboxPanel({ profile }: RolePanelProps) {
     }
   }
 
-  return (
-    <Pane title="📥 Eingang" aside={<Chip tone="accent">System-Chat</Chip>} aria-label="Eingang">
+  const aside = (
+    <div className="flex items-center gap-2">
+      <Chip tone="accent">System-Chat</Chip>
+      {full ? (
+        <Chip
+          onClick={() => {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+            setFull(false);
+          }}
+        >
+          ✕ Schließen
+        </Chip>
+      ) : (
+        <Chip onClick={openTab}>↗ Eigener Tab</Chip>
+      )}
+    </div>
+  );
+
+  const pane = (
+    <Pane title="📥 Eingang" aside={aside} aria-label="Eingang">
       <div className="flex flex-col gap-4">
         <p className="text-sm opacity-70">
           Eingehende Mail oder Anruf einfügen. Meant erkennt die Absicht und zeigt sie jedem Empfänger in seiner Form
@@ -212,5 +245,12 @@ export function InboxPanel({ profile }: RolePanelProps) {
         )}
       </div>
     </Pane>
+  );
+
+  if (!full) return pane;
+  return (
+    <div className="fixed inset-0 z-50 overflow-auto bg-bg">
+      <div className="mx-auto w-full max-w-3xl p-6">{pane}</div>
+    </div>
   );
 }

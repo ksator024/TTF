@@ -5,5 +5,6 @@ Eingehende Mail oder Anruf-Transkript einfügen → dieselbe Pipeline wie eine n
 
 - **Standardmäßig aus** (`enabled: false`) – Demo-Pfad bleibt unberührt.
 - Öffnen: `/r/<profil>?flags=inbox` → Bereich „📥 Eingang“ unten auf der Seite.
+- Eigener Tab: `/r/<profil>?flags=inbox#eingang` (oder Knopf „↗ Eigener Tab“) zeigt nur den Eingang im Vollbild.
 - Speichert nichts (kein `createIntent`), ruft nur bestehende APIs auf; ändert keine anderen Features.
 - Zwei Beispiele per Klick (fiktiv): englische Kundenmail zu Lieferverzug, kurzes Anruf-Transkript einer Spedition.
