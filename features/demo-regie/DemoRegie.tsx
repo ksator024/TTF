@@ -107,7 +107,7 @@ export function DemoRegie() {
     return () => window.removeEventListener("resize", fit);
   }, [small]);
 
-  /* ---------- Franz tippt wie ein Mensch und sendet ---------- */
+  /* ---------- Franz fügt die Nachricht ein und sendet ---------- */
   const franzSends = useCallback(async (i: number) => {
     const text = DEFAULT_SCRIPT[i];
     if (!text) return;
@@ -116,25 +116,8 @@ export function DemoRegie() {
     const doc = side.current?.contentDocument;
     const input = doc?.querySelector<HTMLInputElement>('input[placeholder="Nachricht"]');
     if (!input || my !== run.current || !autoRef.current) return;
-    setStatus("Franz tippt …");
-    const typoAt = Math.floor(rnd(8, Math.min(30, text.length - 1))); // ein Tippfehler, gleich korrigiert
-    const pauseAt = Math.floor(rnd(text.length * 0.4, text.length * 0.7)); // kurz überlegen
-    for (let n = 1; n <= text.length; n++) {
-      if (my !== run.current) return;
-      if (n === typoAt) {
-        setInputValue(input, text.slice(0, n - 1) + "q");
-        await sleep(rnd(180, 320));
-        setInputValue(input, text.slice(0, n - 1));
-        await sleep(rnd(120, 220));
-      }
-      setInputValue(input, text.slice(0, n));
-      const c = text[n - 1];
-      let ms = rnd(45, 130);
-      if (c === " ") ms += rnd(20, 90);
-      if (/[.,!?:]/.test(c)) ms += rnd(250, 600);
-      if (n === pauseAt) ms += rnd(700, 1300);
-      await sleep(ms);
-    }
+    // Text auf einmal einfügen (wie aus der Zwischenablage), kurz stehen lassen, dann senden.
+    setInputValue(input, text);
     await sleep(rnd(600, 1200));
     if (my !== run.current) return;
     const send = await waitFor(() => doc?.querySelector<HTMLButtonElement>('button[aria-label="Senden"]'), 2000);
