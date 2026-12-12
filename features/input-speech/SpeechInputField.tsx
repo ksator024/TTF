@@ -1,9 +1,11 @@
 "use client";
-// input-speech · Eingabefeld: Textfeld (funktioniert immer) + 🎤-Button.
+// input-speech · Eingabefeld: Textfeld (funktioniert immer) und Mikrofon-Button.
 // Antippen → sprechen → nochmal antippen → erkannter Text landet im Feld und kann bearbeitet werden.
 import { useEffect, useRef, useState } from "react";
 import type { InputResult, LanguageCode } from "@/core/contract";
 import { uploadAudio } from "@/core/data";
+import { Icon } from "@/design/ui";
+import { MIcon } from "@/features/messenger/icons";
 import { speechErrorMessage } from "./adapter";
 import { SpeechRecorder, isRecordingSupported, transcribe } from "./client/recorder";
 
@@ -108,12 +110,17 @@ export function SpeechInputField({ onSubmit, language, placeholder, submitLabel 
             onClick={toggleMic}
             disabled={phase === "transcribing"}
             aria-pressed={phase === "recording"}
-            aria-label={phase === "recording" ? "Aufnahme beenden" : "Spracheingabe starten"}
-            className={`h-14 w-14 shrink-0 rounded-full text-2xl ${
+            aria-busy={phase === "transcribing"}
+            aria-label={phase === "recording" ? "Aufnahme beenden" : phase === "transcribing" ? "Wird erkannt" : "Spracheingabe starten"}
+            className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
               phase === "recording" ? "bg-urgent text-on-accent" : "bg-accent text-on-accent"
             } disabled:opacity-50`}
           >
-            {phase === "recording" ? "■" : phase === "transcribing" ? "…" : "🎤"}
+            {phase === "recording" ? (
+              <MIcon name="stop" size={30} />
+            ) : (
+              <Icon name={phase === "transcribing" ? "hourglass" : "mic"} className="size-6" />
+            )}
           </button>
         )}
       </div>
