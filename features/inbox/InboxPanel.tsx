@@ -89,13 +89,17 @@ export function InboxPanel({ profile }: RolePanelProps) {
       const found = (await res.json()) as Intent;
       setIntent(found);
       setResults(recipients.map((p) => ({ profile: p, status: "loading" })));
+      // Zum Rendern nur den Kern schicken: manche Ausgaben übersetzen sonst die ganze Mail samt Signatur.
+      // Die volle Mail bleibt in `found.original` für „Original-Mail zeigen“.
+      const core = [found.summary, ...found.context.map((c) => `${c.label}: ${c.value}`)].join("\n");
+      const forRender: Intent = { ...found, original: { ...found.original, text: core } };
       await Promise.all(
         recipients.map(async (p) => {
           try {
             const r = await fetch("/api/f/messenger/render", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ intent: found, profile: p, situation: p.situation }),
+              body: JSON.stringify({ intent: forRender, profile: p, situation: p.situation }),
             });
             if (!r.ok) throw new Error(`render ${r.status}`);
             const rendering = (await r.json()) as Shown;
