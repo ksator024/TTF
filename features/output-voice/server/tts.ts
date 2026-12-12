@@ -82,15 +82,22 @@ export function detectMood(emotion?: string): Mood {
 
 const unknownVoices = new Set<string>();
 
-function pickVoiceId(fromProfile?: string): string {
+/**
+ * Stimmen in Versuchsreihenfolge: Profil → ENV-Standard → eingebaute Stimme.
+ * Nur einfache IDs (die ID landet im URL-Pfad), ohne Duplikate und ohne bereits als unbekannt gemeldete.
+ * Die eingebaute Stimme bleibt immer als letzter Versuch drin.
+ */
+export function voiceCandidates(fromProfile?: string): string[] {
   const envDefault = process.env.ELEVENLABS_DEFAULT_VOICE_ID?.trim();
-  const candidates = [fromProfile?.trim(), envDefault, BUILTIN_VOICE_ID];
-  // Nur einfache IDs zulassen: die ID landet im URL-Pfad.
-  return (
-    candidates.find(
-      (id) => typeof id === "string" && /^[A-Za-z0-9]{10,40}$/.test(id) && !unknownVoices.has(id),
-    ) ?? BUILTIN_VOICE_ID
+  const ids = [fromProfile?.trim(), envDefault].filter(
+    (id): id is string => typeof id === "string" && /^[A-Za-z0-9]{10,40}$/.test(id) && !unknownVoices.has(id),
   );
+  return [...new Set([...ids, BUILTIN_VOICE_ID])];
+}
+
+/** 404 von ElevenLabs heißt nur dann „Stimme gibt es nicht“, wenn die Antwort das auch sagt. */
+export function isVoiceNotFound(status: number, detail: string): boolean {
+  return status === 404 && /voice[_ ]?not[_ ]?found|voice_id/i.test(detail);
 }
 
 function clipText(raw: string, max: number): string {
@@ -103,8 +110,8 @@ function clipText(raw: string, max: number): string {
 const cache = new Map<string, { audio: ArrayBuffer; model: string; mood: Mood }>();
 
 /**
- * Erzeugt MP3 über ElevenLabs. Bei 404 auf einer Profil-Voice-ID fällt sie automatisch
- * auf die Standard-ElevenLabs-Stimme (Sarah) zurück. Gleiche Anfragen kommen aus dem Cache.
+ * Erzeugt MP3 über ElevenLabs. Bei `voice_not_found` geht es weiter zur nächsten Stimme
+ * (ENV-Standard, dann eingebaute Stimme Sarah). Gleiche Anfragen kommen aus dem Cache.
  */
 export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
   const apiKey = process.env.ELEVENLABS_API_KEY?.trim();
@@ -114,9 +121,7 @@ export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
   if (!rawText) return { ok: false, status: 400, reason: "empty-text" };
   const text = clipText(rawText, MAX_CHARS);
 
-  const primaryVoice = pickVoiceId(input.voiceId);
-  const fallbackVoice = pickVoiceId(undefined);
-  const voices = primaryVoice === fallbackVoice ? [primaryVoice] : [primaryVoice, fallbackVoice];
+  const voices = voiceCandidates(input.voiceId);
   const mood = detectMood(input.emotion);
   const m = MOODS[mood];
 
@@ -161,9 +166,10 @@ export async function synthesize(input: VoiceRequest): Promise<SynthResult> {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
         console.warn(`[output-voice] ${attempt.model} (${voiceId}) → HTTP ${res.status}: ${detail}`);
         failure = { status: 502, reason: `elevenlabs-${res.status}` };
-        // Voice-ID im Account unbekannt → direkt auf Fallback-Stimme wechseln statt zweites Modell mit toter ID probieren.
-        if (res.status === 404 && voiceId !== fallbackVoice) {
-          unknownVoices.add(voiceId);
+        // Voice-ID im Account unbekannt (#119) → nächste Stimme statt zweites Modell mit toter ID.
+        // Die eingebaute Stimme wird nie gesperrt, sie ist der letzte Versuch.
+        if (isVoiceNotFound(res.status, detail)) {
+          if (voiceId !== BUILTIN_VOICE_ID) unknownVoices.add(voiceId);
           voiceNotFound = true;
           break;
         }
