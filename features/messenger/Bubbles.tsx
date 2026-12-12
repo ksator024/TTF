@@ -4,10 +4,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Intent, Profile, RenderAction, ReplyIntent } from "@/core/contract";
 import { cx } from "@/design/ui";
-import { VoicePlayer } from "@/features/output-voice/client/player";
 import { toVoiceRequest } from "@/features/output-voice/speech";
 import { MIcon } from "./icons";
 import { firstName, initials, replyText, time } from "./model";
+import { playVoice, stopVoice, unlockVoice, voiceUnlocked } from "./voice";
 import type { MessengerApi, Pending, Shown } from "./useMessenger";
 
 const BUBBLE_IN = "rounded-[20px_20px_20px_6px] border border-line bg-surface";
@@ -160,8 +160,6 @@ function Actions({
 
 /* ---------- Sprachnachricht ---------- */
 
-let player: VoicePlayer | null = null;
-const getPlayer = () => (player ??= new VoicePlayer());
 const autoPlayed = new Set<string>();
 
 function bars(seed: string, n = 26) {
@@ -179,33 +177,35 @@ function VoiceBubble({ intent, rendering, sender, hint }: { intent: Intent; rend
   const heights = useMemo(() => bars(intent.id), [intent.id]);
   const seconds = Math.max(2, Math.round(rendering.text.length / (base(rendering.language) === "ja" ? 7 : 14)));
 
+  const run = () => {
+    setState("loading");
+    const t = window.setTimeout(() => setState((s) => (s === "loading" ? "playing" : s)), 700);
+    playVoice(toVoiceRequest(rendering, sender), sender)
+      .catch((e) => console.warn("[messenger] Abspielen fehlgeschlagen", e))
+      .finally(() => {
+        window.clearTimeout(t);
+        setState("idle");
+      });
+  };
+
   const play = () => {
-    let p = getPlayer();
+    unlockVoice(); // im Tipp, sonst blockt iOS
     if (state !== "idle") {
-      // stop() lässt die Warteschlange des Players hängen → frischen Player nehmen (im Tipp freischalten).
-      p.stop();
-      player = p = new VoicePlayer();
-      void p.unlock().catch(() => undefined);
+      stopVoice();
       setState("idle");
       return;
     }
-    if (!p.unlocked) void p.unlock().catch(() => undefined); // im Tipp, sonst blockt iOS
-    setState("loading");
-    p.speak(toVoiceRequest(rendering, sender))
-      .catch((e) => console.warn("[messenger] Abspielen fehlgeschlagen", e))
-      .finally(() => setState("idle"));
-    window.setTimeout(() => setState((s) => (s === "loading" ? "playing" : s)), 600);
+    run();
   };
 
   // Neue Sprachnachricht spielt von selbst, wenn Ton schon einmal freigegeben wurde (Kopfhörer im Zug).
   useEffect(() => {
-    const p = getPlayer();
     const fresh = Date.now() - new Date(intent.createdAt).getTime() < 90_000;
-    if (!fresh || !p.unlocked || autoPlayed.has(intent.id)) return;
+    if (!fresh || !voiceUnlocked() || autoPlayed.has(intent.id)) return;
     autoPlayed.add(intent.id);
-    setState("playing");
-    p.speak(toVoiceRequest(rendering, sender)).catch(() => undefined).finally(() => setState("idle"));
-  }, [intent.id, intent.createdAt, rendering, sender]);
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent.id, intent.createdAt]);
 
   return (
     <div className={cx(BUBBLE_IN, "w-[280px] max-w-full px-3 py-2")}>
