@@ -54,7 +54,7 @@ export function Onboarding({ onDone }: { onDone?: (p: Profile) => void }) {
   const go = (p: Profile) => {
     setMe(p.id);
     if (onDone) onDone(p);
-    else router.push(`/r/${encodeURIComponent(p.id)}`);
+    else router.push(`/app?als=${encodeURIComponent(p.id)}`);
   };
 
   async function finish(voiceId?: string) {
