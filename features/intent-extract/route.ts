@@ -116,6 +116,19 @@ function parseExtraction(content: string): Extracted {
   return fields;
 }
 
+function viennaIso(date: Date): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Vienna",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hourCycle: "h23", timeZoneName: "longOffset",
+    }).formatToParts(date).map(p => [p.type, p.value]),
+  );
+  const offset = (parts.timeZoneName ?? "GMT+01:00").replace(/^GMT/, "") || "Z";
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;
+}
+
 export async function POST(request: Request): Promise<Response> {
   const raw = await request.text();
   if (raw.length > 2_500_000) {
@@ -145,8 +158,11 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "DeepSeek ist nicht konfiguriert." }, { status: 503 });
   }
 
-  const createdAt = new Date().toISOString();
-  try {
+  const now = new Date();
+  const createdAt = now.toISOString();
+  const referenceVienna = viennaIso(now);
+  type Msg = { role: "system" | "user" | "assistant"; content: string };
+  const callModel = async (messages: Msg[], temperature = 0) => {
     const response = await fetch("https://api.deepseek.com/chat/completions", {
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
       method: "POST",
@@ -158,25 +174,51 @@ export async function POST(request: Request): Promise<Response> {
         model: "deepseek-flash",
         thinking: { type: "disabled" },
         response_format: { type: "json_object" },
-        temperature: 0,
+        temperature,
         max_tokens: 1024,
-        messages: [
-          { role: "system", content: `${SYSTEM_PROMPT}\nReferenzzeit: ${createdAt}` },
-          { role: "user", content: input.original.text },
-        ],
+        messages,
       }),
     });
     if (!response.ok) {
-      const status = response.status === 429 ? 503 : 502;
-      return Response.json({ error: "DeepSeek ist nicht verfügbar." }, { status });
+      return { status: response.status === 429 ? 503 : 502 as const };
     }
     const result = await response.json();
     const choice = result?.choices?.[0];
     if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
       throw new Error("Incomplete extraction");
     }
+    return { content: choice.message.content };
+  };
+
+  try {
+    const baseMessages: Msg[] = [
+      { role: "system", content: `${SYSTEM_PROMPT}\nReferenzzeit (Europe/Vienna): ${referenceVienna}` },
+      { role: "user", content: input.original.text },
+    ];
+    const first = await callModel(baseMessages, 0);
+    if ("status" in first) {
+      return Response.json({ error: "DeepSeek ist nicht verfügbar." }, { status: first.status });
+    }
+    let extracted: Extracted;
+    try {
+      extracted = parseExtraction(first.content);
+    } catch {
+      // One single corrective retry on schema/validation error (never on HTTP/network errors).
+      const retry = await callModel([
+        ...baseMessages,
+        { role: "assistant", content: first.content },
+        {
+          role: "user",
+          content: "Deine vorherige JSON-Antwort war ungültig. Gib ausschließlich valides JSON im geforderten Schema zurück (topic, kind, summary, language, context, deadline, emotion, und options nur bei choice).",
+        },
+      ], 0.2);
+      if ("status" in retry) {
+        return Response.json({ error: "DeepSeek ist nicht verfügbar." }, { status: retry.status });
+      }
+      extracted = parseExtraction(retry.content);
+    }
     const intent: Intent = {
-      ...parseExtraction(choice.message.content),
+      ...extracted,
       ...input,
       id: crypto.randomUUID(),
       createdAt,
