@@ -86,6 +86,38 @@ for (const [text, answer, intent] of [
   });
 }
 
+test("live: short German reply stays concise without meta-commentary", async () => {
+  const intent = { ...mockIntent, id: "i-time-tomorrow", topic: "Zeit morgen", summary: "Hast du morgen Zeit?", context: [] };
+  const input = message("Sonst noch was?", "text", intent);
+  input.original.language = "de-AT";
+  const r = await check(input, "deepseek");
+  assert.equal(r.answer, "info");
+  assert.ok(r.summary.length <= 35, `summary too long (${r.summary.length}): ${r.summary}`);
+  assert.doesNotMatch(r.summary, /rückfrage|keine\s+(klare\s+)?antwort|die\s+person|der\s+absender/i);
+  assert.match(r.summary, /sonst\s+noch\s+was/i);
+  console.log("CONCISE_DE_SUMMARY:", r.summary);
+});
+
+test("live: short German follow-up question stays direct", async () => {
+  const input = message("Wann genau?", "text", mockIntent);
+  input.original.language = "de-AT";
+  const r = await check(input, "deepseek");
+  assert.equal(r.answer, "info");
+  assert.ok(r.summary.length <= 30, `summary too long (${r.summary.length}): ${r.summary}`);
+  assert.doesNotMatch(r.summary, /rückfrage|keine\s+(klare\s+)?antwort/i);
+});
+
+test("live: short English question translates directly without meta-commentary", async () => {
+  const input = message("Did you deploy everything since Friday?", "text", mockIntentInfo);
+  input.original.language = "en";
+  const r = await check(input, "deepseek");
+  assert.equal(r.answer, "info");
+  assert.ok(r.summary.length <= 70, `summary too long (${r.summary.length}): ${r.summary}`);
+  assert.doesNotMatch(r.summary, /rückfrage|keine\s+(klare\s+)?antwort|die\s+person|der\s+absender/i);
+  assert.match(r.summary, /freitag/i);
+  console.log("CONCISE_EN_SUMMARY:", r.summary);
+});
+
 test("direct: the option ID survives a translated button", async () => {
   const optionId = mockIntentChoice.options[2].id;
   const r = await check({...message("Cafeteria", "button", mockIntentChoice), answer:"choice",optionId}, "adapter");
