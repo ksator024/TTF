@@ -16,8 +16,8 @@ import p3 from "./pitch/3.png";
 import p4 from "./pitch/4.png";
 import p5 from "./pitch/5.png";
 
-/** Pitch-Slides vor der Demo (aus meant-pitch.pptx exportiert). */
-const PITCH = [p1, p2, p3, p4, p5].map((p) => p.src);
+/** Pitch-Slides vor der Demo (aus meant-pitch.pptx exportiert). Die Titel-Slide (5) kommt zuerst. */
+const PITCH = [p5, p1, p2, p3, p4].map((p) => p.src);
 import { DEFAULT_SCRIPT, FABIO_LINES, SCENES, SLIDE_SRC, type Scene } from "./script";
 
 const SEND_AFTER = 4300; // Banner bei Fabio erst lesen lassen
