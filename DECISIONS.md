@@ -4,3 +4,12 @@
 
 | Datum | Entscheidung | Grund | Wer |
 |---|---|---|---|
+| 2026-12-12 | Stack: Next.js (TypeScript, pnpm, Tailwind) | Team kennt es, API-Routes halten Keys serverseitig, liefert typecheck/build/lint | A |
+| 2026-12-12 | Hoster: Vercel Pro | Deploy pro Push, Preview-URL pro PR, Instant Rollback für `/rollback`, lange Function-Timeouts | A |
+| 2026-12-12 | Daten + Realtime: Supabase (Postgres, Realtime, Storage für Audio), Fallback lokal per BroadcastChannel | Persistenz + Sync zwischen Geräten, gratis; Fallback erlaubt Split-Screen ohne Netz | A |
+| 2026-12-12 | LLM: DeepSeek (OpenAI-kompatibel, JSON-Modus) | vorhanden, günstig | A |
+| 2026-12-12 | Sprache: ElevenLabs (TTS, ggf. STT) + Web Speech API; Gesten: MediaPipe im Browser | vorhanden bzw. gratis; Details klären die Spikes | A |
+| 2026-12-12 | Demo: echte Geräte (Rollen-Routen) + Beamer-Ansicht `/stage`, Fallback Split-Screen | wirkt echt, gleicher Code für Plan B | A |
+| 2026-12-12 | Keine Demo-Simulation: Profile statt fester Personen, Situation manuell, Login nur per Profil-Link | System soll auch außerhalb der Demo funktionieren; echte Auth später | A |
+| 2026-12-12 | Gesten statt DGS-Erkennung (👍/👎/✋) | volle Gebärdenerkennung in 7 h nicht machbar; im Pitch ehrlich benennen | A |
+| 2026-12-12 | Kein Apple-Native | zweiter Stack + Signing zu teuer, Safari kann Mikro/Kamera/Audio | A |
