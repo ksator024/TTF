@@ -15,13 +15,13 @@ const SEND_AFTER = 6500; // Banner bei Fabio erst lesen lassen
 const ANSWER_DELAY = 3000;
 const NEXT_DELAY = 3000;
 const PHONE = { w: 390, h: 844 };
-const SMALL = 0.62; // Franz im Verhältnis zu Fabio
+const SMALL = 0.8; // Franz im Verhältnis zu Fabio (per ?franz=0.6 … 1 änderbar)
 
-type Ids = { from: string; to: string; voice: string | null };
+type Ids = { from: string; to: string; voice: string | null; small: number };
 
 function params(): Ids {
   const q = new URLSearchParams(window.location.search);
-  return { from: q.get("von") || "m-franz", to: q.get("an") || "m-fabio", voice: q.get("stimme") };
+  return { from: q.get("von") || "m-franz", to: q.get("an") || "m-fabio", voice: q.get("stimme"), small: Math.min(1, Math.max(0.4, Number(q.get("franz")) || SMALL)) };
 }
 
 /** Wert in ein React-kontrolliertes Feld schreiben (nativer Setter + input-Event). */
@@ -94,13 +94,14 @@ export function DemoRegie() {
   }, []);
 
   // Fabio so groß wie möglich, Franz kleiner daneben.
+  const small = ids?.small ?? SMALL;
   useEffect(() => {
     const fit = () =>
-      setScale(Math.max(0.5, Math.min((window.innerHeight - 165) / PHONE.h, (window.innerWidth - 120) / (PHONE.w * (1 + SMALL)))));
+      setScale(Math.max(0.5, Math.min((window.innerHeight - 165) / PHONE.h, (window.innerWidth - 120) / (PHONE.w * (1 + small)))));
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [small]);
 
   /* ---------- Franz tippt und sendet ---------- */
   const franzSends = useCallback(async (i: number) => {
@@ -257,7 +258,7 @@ export function DemoRegie() {
   const src = (id: string) => `/app?als=${encodeURIComponent(id)}`;
   const phones = [
     { ref: main, id: ids.to, name: "Fabio", role: "empfängt", k: 1 },
-    { ref: side, id: ids.from, name: "Franz", role: "sendet", k: SMALL },
+    { ref: side, id: ids.from, name: "Franz", role: "sendet", k: small },
   ];
 
   return (
@@ -307,7 +308,7 @@ export function DemoRegie() {
       <div className="flex min-h-0 flex-1 items-start justify-center gap-[60px] pt-3">
         {phones.map((p) => (
           <section key={p.id} className="flex flex-col items-center">
-            <h2 className={"mb-2 flex items-center gap-2 font-semibold " + (p.k === 1 ? "text-[24px]" : "text-[17px]")}>
+            <h2 className={"mb-2 flex items-center gap-2 font-semibold " + (p.k === 1 ? "text-[24px]" : "text-[20px]")}>
               {p.name} <span className="font-normal text-muted">{p.role}</span>
               {p.k !== 1 && scene >= 0 && (
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-semibold text-accent">{auto ? "● Autopilot" : "Autopilot aus"}</span>
