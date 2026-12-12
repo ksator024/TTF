@@ -10,8 +10,9 @@ export const outputButtons: OutputAdapter = {
   medium: "button",
 
   score({ situation }) {
-    // Meeting / wenig Zeit gewinnt vor allem anderen: eine Zeile lesen, ein Tipp antworten.
-    if (situation === "meeting" || situation === "busy") return 12;
+    // Meeting gewinnt vor allem anderen: eine Zeile lesen, ein Tipp antworten.
+    // Sport (busy) gehört der visuellen Karte mit Gesten-Antwort (output-visual).
+    if (situation === "meeting") return 12;
     return 0;
   },
 
