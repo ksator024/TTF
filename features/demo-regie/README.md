@@ -6,8 +6,7 @@ Beamer-Seite **`/demo`** für die Jury-Demo: eine Seite, zwei echte Messenger ne
   (Memo hören, Ja tippen, 👍 in die Laptop-Kamera). Tippt er im Eingabefeld beliebige Tasten, erscheint Zeile für
   Zeile der vorbereitete Text aus `FABIO_LINES` (3 Zeichen pro Taste, Enter vervollständigt und sendet).
 - **Franz** (rechts, `/app?als=m-franz`): Absender, wie ein Mensch simuliert. Nach dem Banner bei Fabio wartet er ein
-  paar Sekunden, tippt die englische Nachricht (`DEFAULT_SCRIPT`) mit wechselndem Tempo, Pausen und einem
-  korrigierten Tippfehler und sendet. Memos klingen in Franz' Stimme.
+  paar Sekunden, fügt die englische Nachricht (`DEFAULT_SCRIPT`) auf einmal ein und sendet kurz danach. Memos klingen in Franz' Stimme.
 - **Szenenwechsel:** Auto → weiter, wenn das Memo bei Fabio fertig ist. Meeting → weiter, sobald Fabio geantwortet
   hat. Jeweils 3 s später wird Fabio auf die nächste Situation gesetzt (Banner im Messenger). Nach Sport geht es
   nicht automatisch weiter.
