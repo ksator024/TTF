@@ -8,7 +8,7 @@ export const mockSender: Profile = {
   needs: ["text", "audio"],
   verbosity: "short",
   situation: "default",
-  voiceId: "VOICE_ID_ANNA",
+  voiceId: "X24RLWYDIeMiMSGYB7Nq", // vorab geklonte Demo-Stimme (#74)
 };
 
 export const mockProfileVisual: Profile = {

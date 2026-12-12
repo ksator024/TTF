@@ -1,4 +1,5 @@
 import type { Profile, ProfileId, Situation } from "@/core/contract";
+import { mockProfiles } from "@/core/mocks/profiles";
 import { getSupabase, unwrap } from "./client";
 import { findRow, newId, readAll, saveRow } from "./local";
 import { isLocalMode } from "./mode";
@@ -27,7 +28,8 @@ export async function upsertProfiles(ps: Profile[]): Promise<Profile[]> {
 }
 
 export async function getProfile(id: ProfileId): Promise<Profile | null> {
-  if (isLocalMode()) return findRow("profiles", id);
+  // Lokal ohne gespeicherte Profile: Seed „Demo-Team“ (u. a. Voice-ID des Demo-Absenders).
+  if (isLocalMode()) return findRow("profiles", id) ?? mockProfiles.find((p) => p.id === id) ?? null;
   const res = await getSupabase().from("profiles").select().eq("id", id).maybeSingle<ProfileRow>();
   if (res.error) throw new Error(`Profil lesen: ${res.error.message}`);
   return res.data ? profileFromRow(res.data) : null;
