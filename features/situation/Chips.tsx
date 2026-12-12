@@ -1,6 +1,7 @@
 "use client";
 
 import type { Situation } from "@/core/contract";
+import { MIcon } from "@/features/messenger/icons";
 import { SITUATIONS, situationLabel } from "./labels";
 import styles from "./situation.module.css";
 
@@ -29,7 +30,7 @@ export function Chips({ value, lang, busy, small, label, onPick }: ChipsProps) {
             data-situation={s}
             onClick={() => s !== value && onPick(s)}
           >
-            <span aria-hidden>{icon}</span>
+            <MIcon name={icon} size={small ? 15 : 18} />
             {text}
           </button>
         );
