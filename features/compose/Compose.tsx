@@ -12,11 +12,13 @@ type Props = { profile: Profile; speech: boolean };
 
 export function Compose({ profile, speech }: Props) {
   const [profiles, setProfiles] = useState<Profile[]>();
+  const [senderRegistered, setSenderRegistered] = useState(true);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [chosen, setChosen] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [audio, setAudio] = useState<Blob>();
+  const [audioLanguage, setAudioLanguage] = useState<string>();
   const [preview, setPreview] = useState<Intent>();
   const [pending, setPending] = useState<"reading" | "sending" | "speech">();
   const [error, setError] = useState("");
@@ -30,6 +32,7 @@ export function Compose({ profile, speech }: Props) {
       try {
         const people = await participants(profile.id);
         if (current !== version) return;
+        setSenderRegistered(people.some(p => p.id === profile.id));
         setProfiles(people.filter(p => p.id !== profile.id));
         setFailed(false);
       } catch {
@@ -41,6 +44,9 @@ export function Compose({ profile, speech }: Props) {
       active.current?.abort();
       setChosen([]);
       setPreview(undefined);
+      setAudio(undefined);
+      setAudioLanguage(undefined);
+      setError("");
       setSent("");
       void refresh();
     });
@@ -57,7 +63,7 @@ export function Compose({ profile, speech }: Props) {
   useEffect(() => () => active.current?.abort(), []);
 
   const people = profiles?.filter(p => chosen.includes(p.id)) ?? [];
-  const valid = people.length > 0 && people.length === chosen.length && !failed &&
+  const valid = senderRegistered && people.length > 0 && people.length === chosen.length && !failed &&
     text.trim().length > 0 && text.length <= 4000;
 
   function edit() {
@@ -75,22 +81,32 @@ export function Compose({ profile, speech }: Props) {
     try {
       if (!preview) {
         const result = await prepare(profile.id, chosen, {
-          text, medium: audio ? "speech" : "text", language: profile.language,
+          text,
+          medium: audio ? "speech" : "text",
+          language: (audio && audioLanguage) ? audioLanguage : profile.language,
         }, task.signal);
         if (!task.signal.aborted) setPreview(result);
         return;
       }
-      await deliver(preview, audio, task.signal);
+      await deliver(preview, audio, task.signal, (audioUrl) => {
+        setPreview(cur => cur && cur.id === preview.id
+          ? { ...cur, original: { ...cur.original, audioUrl } }
+          : cur);
+      });
       if (task.signal.aborted) return;
       setSent("Gesendet an " + new Intl.ListFormat("de").format(people.map(p => p.name)) + ".");
       setPreview(undefined);
       setText("");
       setAudio(undefined);
+      setAudioLanguage(undefined);
       setChosen([]);
-    } catch {
-      if (!task.signal.aborted) setError(preview
-        ? "Versand nicht bestätigt. Bitte erneut versuchen oder die Empfänger prüfen."
-        : "Vorschau nicht verfügbar. Dein Entwurf bleibt erhalten.");
+    } catch (err) {
+      if (!task.signal.aborted) {
+        const fallback = preview
+          ? "Versand nicht bestätigt. Bitte erneut versuchen oder die Empfänger prüfen."
+          : "Vorschau nicht verfügbar. Dein Entwurf bleibt erhalten.";
+        setError(err instanceof Error && err.message ? err.message : fallback);
+      }
     } finally {
       active.current = null;
       setPending(undefined);
@@ -103,6 +119,11 @@ export function Compose({ profile, speech }: Props) {
       <Received id={profile.id} profiles={profiles} />
       <section className={styles.card} aria-label="Neue Nachricht">
         <header><h2>Neue Nachricht</h2><span>Von {profile.name}</span></header>
+        {profiles !== undefined && !failed && !senderRegistered && (
+          <p role="alert">
+            Dieses Profil ist noch nicht in der Datenbank angelegt (nur Demo-Vorschau). Senden ist erst möglich, sobald das Profil gespeichert ist.
+          </p>
+        )}
         <fieldset disabled={locked}>
           <legend>Empfänger{chosen.length > 0 && ` · ${chosen.length} ausgewählt`}</legend>
           {failed ? <button type="button" onClick={() => setRetry(n => n + 1)}>Profile erneut laden</button> :
@@ -131,10 +152,14 @@ export function Compose({ profile, speech }: Props) {
             </div>
             <p lang={preview.language}>{preview.summary}</p>
             {preview.options && <p>{preview.options.map(o => o.label).join(" · ")}</p>}
-            {preview.context.map((item, index) => <div key={index}>{item.label} · {item.value}</div>)}
-            {preview.deadline && <div>Antwort bis {new Date(preview.deadline).toLocaleString("de-AT", {
-              timeZone: "Europe/Vienna", dateStyle: "medium", timeStyle: "short",
-            })} (Wien)</div>}
+            {preview.context.map((item, index) => (
+              <div key={index}>{item.icon ? `${item.icon} ` : ""}{item.label} · {item.value}</div>
+            ))}
+            {preview.deadline && Number.isFinite(Date.parse(preview.deadline)) && (
+              <div>Antwort bis {new Date(preview.deadline).toLocaleString("de-AT", {
+                timeZone: "Europe/Vienna", dateStyle: "medium", timeStyle: "short",
+              })} (Wien)</div>
+            )}
             <details>
               <summary>Original · {preview.emotion.label}</summary>
               <p dir="auto">{text}</p>
@@ -150,11 +175,16 @@ export function Compose({ profile, speech }: Props) {
             <div className={styles.meta}>
               {speech ? <Dictation language={profile.language} disabled={pending === "reading" || !!audio || !!text.trim()}
                 onBusy={busy => setPending(busy ? "speech" : undefined)}
-                onResult={(value, recording) => { edit(); setText(value); setAudio(recording); }}
+                onResult={(value, recording, detectedLanguage) => {
+                  edit();
+                  setText(value);
+                  setAudio(recording);
+                  setAudioLanguage(detectedLanguage);
+                }}
                 onError={setError} /> : <span>Texteingabe</span>}
               <span>{text.length} / 4000</span>
             </div>
-            {audio && <button type="button" disabled={locked} onClick={() => setAudio(undefined)}>Aufnahme entfernen</button>}
+            {audio && <button type="button" disabled={locked} onClick={() => { setAudio(undefined); setAudioLanguage(undefined); }}>Aufnahme entfernen</button>}
             {text.length > 4000 && <p role="alert">Bitte kürze die Nachricht auf 4000 Zeichen.</p>}
           </>
         )}

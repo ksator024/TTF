@@ -58,3 +58,4 @@
 .received + .received { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .received time { font-size: 13px; color: var(--muted); }
 .received p { margin-top: 6px; white-space: pre-wrap; }
+.received audio { display: block; width: 100%; margin-top: 8px; }

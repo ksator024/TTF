@@ -46,11 +46,16 @@ export function Received({ id, profiles }: { id: string; profiles?: Profile[] })
           <article key={item.id} className={styles.received}>
             <div className={styles.meta}>
               <strong>{profiles?.find(p => p.id === item.senderId)?.name ?? item.senderId}</strong>
-              <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("de-AT", {
-                dateStyle: "short", timeStyle: "short",
-              })}</time>
+              {Number.isFinite(Date.parse(item.createdAt)) && (
+                <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("de-AT", {
+                  dateStyle: "short", timeStyle: "short",
+                })}</time>
+              )}
             </div>
             <p dir="auto" lang={item.original.language ?? item.language}>{item.original.text}</p>
+            {item.original.audioUrl && /^(https?:\/\/|blob:|data:audio\/|\/(?!\/))/i.test(item.original.audioUrl) && (
+              <audio controls preload="none" src={item.original.audioUrl} />
+            )}
           </article>
         ))}
       </div>
