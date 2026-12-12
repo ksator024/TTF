@@ -75,6 +75,60 @@ test("live: multi-question lake weekend renders without fallback for visual, voi
     assert.match(r.text, /14:00/);
     assert.match(r.text, /11:00/);
     assert.match(r.text, /16:00/);
-    console.log(`LAKE_RENDER[${profile.id}/${r.medium}]:`, r.text);
+    if (profile.id === mockProfileEnglish.id) {
+      assert.match(r.text, /friday/i);
+      assert.match(r.text, /sunday/i);
+      assert.doesNotMatch(r.text, /\b(freitag|sonntag|abholung|getränke|werkstatt|übernachtung)\b/i);
+    }
+    if (profile.id === mockProfileDriving.id) {
+      assert.ok(r.text.length <= 800, `Sprachausgabe zu lang für ElevenLabs (${r.text.length} > 800): ${r.text}`);
+    }
+    console.log(`LAKE_RENDER[${profile.id}/${r.medium} len=${r.text.length}]:`, r.text);
+  }
+});
+
+test("live: real 9-item lake intent translates to English for David and stays <= 800 chars for Carla", async () => {
+  const realLakeIntent = {
+    ...mockIntent,
+    id: "i-lake-real-9",
+    kind: "yes_no",
+    topic: "Wochenende am See",
+    summary: "Kannst du mir die offenen Punkte zum Wochenende am See beantworten und am Freitag ab 14:00 mitkommen?",
+    deadline: undefined,
+    context: [
+      { label: "Zeit", value: "Freitag ab 14:00" },
+      { label: "Abholung", value: "Mich von zu Hause abholen, falls mein Auto noch in der Werkstatt ist?" },
+      { label: "Übernachtung", value: "Mit den anderen über die Übernachtung gesprochen und alle mit 2 Nächten einverstanden?" },
+      { label: "Kosten", value: "Campingplatzkosten gleichmäßig auf alle aufteilen?" },
+      { label: "Grill", value: "Grill mitnehmen und genügend Gas vorhanden?" },
+      { label: "Getränke", value: "Getränke übernehmen, wenn ich den restlichen Einkauf übernehme?" },
+      { label: "Wetter", value: "Auch bei schlechterem Wetter als vorhergesagt mitkommen?" },
+      { label: "Alternative", value: "Vorsichtshalber nach einer überdachten Alternative suchen?" },
+      { label: "Rückkehr", value: "Sonntag spätestens 16:00 zu Hause, Abreise bereits um 11:00 machbar?" },
+    ],
+    emotion: { label: "locker", intensity: 0.3 },
+    original: { text: "Wochenende am See", medium: "text", language: "de" },
+  };
+  for (const profile of [mockProfileEnglish, mockProfileDriving]) {
+    const req = new Request("http://localhost/api/f/render-message", {
+      method: "POST",
+      body: JSON.stringify({ intent: realLakeIntent, profile, situation: profile.situation }),
+    });
+    const response = await feature.api.POST(req, { path: [] });
+    assert.equal(response.status, 200);
+    const r = await response.json();
+    assert.equal(r.isFallback, undefined, `Unerwarteter Fallback für ${profile.id}: ${r.text}`);
+    assert.match(r.text, /14:00/);
+    assert.match(r.text, /11:00/);
+    assert.match(r.text, /16:00/);
+    if (profile.id === mockProfileEnglish.id) {
+      assert.match(r.text, /friday/i);
+      assert.match(r.text, /sunday/i);
+      assert.doesNotMatch(r.text, /\b(freitag|sonntag|abholung|getränke|werkstatt|übernachtung)\b/i);
+    }
+    if (profile.id === mockProfileDriving.id) {
+      assert.ok(r.text.length <= 800, `Sprachausgabe zu lang für ElevenLabs (${r.text.length} > 800): ${r.text}`);
+    }
+    console.log(`REAL9_RENDER[${profile.id}/${r.medium} len=${r.text.length}]:`, r.text);
   }
 });

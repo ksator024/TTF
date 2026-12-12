@@ -20,7 +20,7 @@ function selectMode({ profile, situation = profile.situation }: RequestData): Mo
 
 const instructions = {
   visual: "Kurze visuelle Karte mit Kernfrage und durch · getrennten Fakten. Bei vielen Punkten knapp bündeln, jede Zeitangabe nur einmal.",
-  speech: "Natürlich vorlesbar, kurze vollständige Sätze, keine Symbole und keine Abkürzungen.",
+  speech: "Natürlich vorlesbar, kurze vollständige Sätze, keine Symbole und keine Abkürzungen, höchstens 650 Zeichen. Alle Punkte aus context knapp einbauen, nicht nur summary wiederholen.",
   text: "Persönliche Chatnachricht mit allen Details, ohne erfundene Anrede.",
   button: "Extrem knapp, eine Zeile in Stichworten. Etwa: Thema · Tag Uhrzeit · Ort – passt? Keine Buttons im Text.",
 };
@@ -68,31 +68,60 @@ function generate(data: RequestData, mode: Mode, live: boolean, key: string): Pr
 }
 
 async function requestCopy(prompt: string, intent: Intent, language: string, medium: Mode["medium"], key: string): Promise<Copy> {
-  const response = await fetch("https://api.deepseek.com/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({
-      model: "deepseek-flash",
-      thinking: { type: "disabled" },
-      response_format: { type: "json_object" },
-      temperature: 0,
-      max_tokens: 1024,
-      messages: [
-        { role: "system", content: system + "\n" + instructions[medium] },
-        { role: "user", content: prompt },
-      ],
-    }),
-  });
-  if (!response.ok) throw new Error("DeepSeek unavailable");
-  const choice = (await response.json())?.choices?.[0];
-  if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
-    throw new Error("Incomplete rendering");
+  const needsTranslation = intent.language.split("-")[0].toLowerCase() !== language.split("-")[0].toLowerCase();
+  const translationDirective = needsTranslation
+    ? `\nCRITICAL: Translate ALL content into target language "${language}". Never output text in "${intent.language}".`
+    : "";
+  const systemContent = system + "\n" + instructions[medium] + translationDirective;
+
+  const callModel = async (
+    messages: Array<{ role: "system" | "user" | "assistant"; content: string }>,
+    temperature = 0,
+  ) => {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        model: "deepseek-flash",
+        thinking: { type: "disabled" },
+        response_format: { type: "json_object" },
+        temperature,
+        max_tokens: 1024,
+        messages,
+      }),
+    });
+    if (!response.ok) throw new Error("DeepSeek unavailable");
+    const choice = (await response.json())?.choices?.[0];
+    if (!choice || choice.finish_reason !== "stop" || typeof choice.message?.content !== "string") {
+      throw new Error("Incomplete rendering");
+    }
+    return choice.message.content;
+  };
+
+  const baseMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+    { role: "system", content: systemContent },
+    { role: "user", content: prompt },
+  ];
+  const firstRaw = await callModel(baseMessages, 0);
+  try {
+    return parseCopy(firstRaw, intent, language);
+  } catch {
+    // One single corrective retry on validation/language mismatch (never on HTTP/network errors).
+    const retryRaw = await callModel([
+      ...baseMessages,
+      { role: "assistant", content: firstRaw },
+      {
+        role: "user",
+        content: `Your previous JSON failed validation because it omitted details from context or used the wrong language. Rewrite strictly in language "${language}", including EVERY item from context (all weekdays, numbers, and HH:mm times)` +
+          (medium === "speech" ? " in at most 650 characters" : "") + ".",
+      },
+    ], 0.2);
+    return parseCopy(retryRaw, intent, language);
   }
-  return parseCopy(choice.message.content, intent, language);
 }
 
 function parseCopy(content: string, intent: Intent, language: string): Copy {

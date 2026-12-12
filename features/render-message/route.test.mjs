@@ -65,6 +65,16 @@ test("date, number and selection validation",()=>{
     "Can you share an update on the lake weekend? Free Friday from 14:00, pick me up if my car isn't ready, 2 nights agreed, leave Sunday at 11:00 to be back Sunday by 16:00.",
     "en",
   ));
+  assert.ok(!consistent(
+    multiIntent,
+    "Hey, kannst du mir die offenen Punkte zum Wochenende am See beantworten und am Freitag ab 14:00 mitkommen? 2 Nächte, Sonntag spätestens 16:00, Abreise 11:00.",
+    "en",
+  ));
+  assert.ok(!consistent(
+    { ...mockIntent, language: "en", topic: "Meeting", summary: "Can we meet on Friday at 14:00?", context: [] },
+    "Can we meet on Friday at 14:00? Please let me know.",
+    "de",
+  ));
   assert.ok(!consistent(multiIntent, "Lake weekend is cancelled: Friday 14:00, 2 nights, Sunday 11:00 and 16:00.", "en"));
 });
 
