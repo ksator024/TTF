@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mockIntent } from "../../core/mocks/intents.ts";
 import { mockProfileEnglish } from "../../core/mocks/profiles.ts";
 import { POST } from "./route.ts";
-import { validDeadline, distinct, sameNumbers } from "./checks.ts";
+import { validDeadline, distinct, sameNumbers, consistent } from "./checks.ts";
 
 function send(body) {
   return POST(new Request("http://localhost/api/f/render-message", { method:"POST", body }));
@@ -38,4 +38,21 @@ test("date, number and selection validation",()=>{
   assert.ok(sameNumbers("12,50","12.50"));
   assert.ok(!sameNumbers("12,50","50.12"));
   assert.ok(!sameNumbers("10:00","10:30"));
+  assert.ok(sameNumbers("9:00","09:00"));
+  assert.ok(sameNumbers("15 Uhr","15:00"));
+  assert.ok(sameNumbers("10:00","10:00 Uhr"));
+  assert.ok(sameNumbers("9 Uhr","09:00 Uhr"));
+  assert.ok(sameNumbers("10-11","10 bis 11"));
+  assert.ok(sameNumbers("-5°C","−5 °C"));
+  assert.ok(!sameNumbers("-5°C","5 °C"));
+  assert.ok(consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is cancelled.", "en"));
+  assert.ok(!consistent({ ...mockIntent, topic: "Meeting", summary: "Kein Meeting morgen.", context: [] }, "Tomorrow's meeting is on.", "en"));
+});
+
+test("large local data:audio URL is not rejected as 413", async () => {
+  const audioUrl = "data:audio/webm;base64," + "A".repeat(30000);
+  const intent = { ...mockIntent, original: { ...mockIntent.original, audioUrl } };
+  // Missing profile triggers 400 only AFTER passing the 413 size check (no env mutation, no LLM call).
+  const response = await send(JSON.stringify({ intent, profile: null }));
+  assert.equal(response.status, 400);
 });
