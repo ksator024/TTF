@@ -28,7 +28,7 @@ Webcam + MediaPipe Gesture Recognizer im Browser: 👍 / 👎 / ✋ werden zu ei
 | Modell + WASM laden im Browser (Desktop-Chrome) | ✅ |
 | `pnpm typecheck`, `pnpm build`, Lint | ✅ |
 | Erkennung mit echter Kamera auf iPhone-Safari (HTTPS, Testseite) | ✅ |
-| `GestureReply` in einer Ausgabe eingebaut | ⏳ offen (output-visual) |
+| In der visuellen Karte eingebaut (#71), Flag `input-gesture:off` blendet Kamera aus | ✅ (Desktop, ohne Kamera) |
 
 ## Selbst testen
 

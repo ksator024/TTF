@@ -10,6 +10,7 @@ Für Profile, die zuerst sehen statt lesen oder hören (z. B. gehörlos): große
 - **Text (`render`):** kommt von render-message (#32). Ist es nicht erreichbar, zeigt die Karte die Kernfrage im Original und markiert sie als „nicht übersetzt“.
 - **Anzeige:** Absender, Ton als kleiner Chip, Thema, Kernfrage groß. Gleiche Sprache wie der Absender → `intent.summary`, sonst der übersetzte Text. Kontext als Kacheln mit Icon, das aus dem Label kommt (Wann → Uhr, Wo → Pin, Wer → Personen, Uhrzeit im Wert → Uhr). Frist als eigene Kachel, unter 2 h in Dringend-Farbe.
 - **Antworten:** Ja/Nein bzw. Optionen als große Buttons. Optimistisch: Auswahl sofort sichtbar, bei Fehler zurückgenommen mit Meldung. Speichern über reply-intent (#38) + `createReply`, ohne Modellaufruf.
+- **Geste (#71):** Bei Ja/Nein-Fragen zusätzlich „📷 Mit Geste antworten“ (`GestureReply` aus input-gesture, ohne eigene Buttons). 👍/👎 markieren den passenden Button, ✋ geht als „Später“ (`info`). Ohne Kamera oder mit `?flags=input-gesture:off` erscheint nur die Karte mit ihren Buttons.
 - **Zustände:** Skelett beim Laden, Fokus-Ring global, Motion über Tokens (Reduced Motion = 0 ms), hell und dunkel nur über Tokens.
 - **Original:** `OriginalView` aus original-view (#37) unter der Karte.
 - **Icons:** eigene Linien-Icons in `icons.tsx`, kein Paket.

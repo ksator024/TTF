@@ -2,6 +2,7 @@
 // input-gesture · Antworten per Geste: Kamera-Vorschau, Halte-Anzeige, Buttons als Fallback.
 import { useEffect, useRef, useState } from "react";
 import type { InputResult, LanguageCode } from "@/core/contract";
+import { parseFlags } from "@/core/registry/flags";
 import { GESTURES, GestureWatcher, isCameraSupported, type GestureKind } from "./client/gestures";
 import { gestureResult } from "./input";
 import styles from "./gesture.module.css";
@@ -10,13 +11,26 @@ type Props = {
   /** Antwort senden; `false` zurückgeben, wenn es scheiterte (dann nochmal möglich). */
   onAnswer: (result: InputResult) => void | boolean | Promise<void | boolean>;
   language?: LanguageCode;
+  /**
+   * Eigene Buttons 👍/👎/✋ zeigen (Default). `false`, wenn die Ansicht schon Antwort-Buttons hat:
+   * dann nur Kamera, und ohne Kamera/Flag wird nichts angezeigt – die Buttons der Ansicht bleiben.
+   */
+  showButtons?: boolean;
+  /** z. B. während die Ansicht schon sendet oder geantwortet wurde. */
+  disabled?: boolean;
 };
+
+/** Feature-Flag per URL (`?flags=input-gesture:off`) – Ausgabe-Ansichten bekommen die Flag-Liste nicht übergeben. */
+function gestureFlagOff(): boolean {
+  if (typeof window === "undefined") return false;
+  return parseFlags(new URLSearchParams(window.location.search).get("flags"))["input-gesture"] === false;
+}
 
 type Phase = "off" | "loading" | "watching" | "sending" | "done";
 
 const KINDS = Object.keys(GESTURES) as GestureKind[];
 
-export function GestureReply({ onAnswer, language }: Props) {
+export function GestureReply({ onAnswer, language, showButtons = true, disabled = false }: Props) {
   const en = !!language && /^en\b/i.test(language);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const watcherRef = useRef<GestureWatcher | null>(null);
@@ -29,7 +43,7 @@ export function GestureReply({ onAnswer, language }: Props) {
   const [camera, setCamera] = useState(false);
 
   useEffect(() => {
-    const id = setTimeout(() => setCamera(isCameraSupported()), 0);
+    const id = setTimeout(() => setCamera(isCameraSupported() && !gestureFlagOff()), 0);
     return () => clearTimeout(id);
   }, []);
 
@@ -55,7 +69,8 @@ export function GestureReply({ onAnswer, language }: Props) {
     if (viaButton) result.original.medium = "button";
     const ok = await onAnswer(result);
     if (ok === false) {
-      setError(en ? "Could not send – try again." : "Senden fehlgeschlagen – nochmal versuchen.");
+      // Eingebettet zeigt die Ansicht ihre eigene Fehlermeldung.
+      if (showButtons) setError(en ? "Could not send – try again." : "Senden fehlgeschlagen – nochmal versuchen.");
       setPhase("off");
       return;
     }
@@ -90,6 +105,9 @@ export function GestureReply({ onAnswer, language }: Props) {
       setPhase("off");
     }
   };
+
+  // Eingebettet ohne eigene Buttons: die Ansicht zeigt Status und Buttons selbst.
+  if (!showButtons && (!camera || phase === "done")) return null;
 
   if (phase === "done" && sent) {
     const g = GESTURES[sent];
@@ -126,7 +144,7 @@ export function GestureReply({ onAnswer, language }: Props) {
 
       <div className={styles.row}>
         {camera && !active && (
-          <button type="button" onClick={startCamera} disabled={phase === "sending"} className={styles.primary}>
+          <button type="button" onClick={startCamera} disabled={phase === "sending" || disabled} className={styles.primary}>
             📷 {en ? "Answer with a gesture" : "Mit Geste antworten"}
           </button>
         )}
@@ -137,13 +155,15 @@ export function GestureReply({ onAnswer, language }: Props) {
         )}
       </div>
 
-      <div className={styles.row} role="group" aria-label={en ? "Answer" : "Antwort"}>
-        {KINDS.map((k) => (
-          <button key={k} type="button" onClick={() => submit(k, true)} disabled={phase === "sending"} className={styles.choice}>
-            <span aria-hidden>{GESTURES[k].emoji}</span> {en ? GESTURES[k].en : GESTURES[k].de}
-          </button>
-        ))}
-      </div>
+      {showButtons && (
+        <div className={styles.row} role="group" aria-label={en ? "Answer" : "Antwort"}>
+          {KINDS.map((k) => (
+            <button key={k} type="button" onClick={() => submit(k, true)} disabled={phase === "sending" || disabled} className={styles.choice}>
+              <span aria-hidden>{GESTURES[k].emoji}</span> {en ? GESTURES[k].en : GESTURES[k].de}
+            </button>
+          ))}
+        </div>
+      )}
       {error && <p role="alert" className={styles.error}>{error}</p>}
     </div>
   );
